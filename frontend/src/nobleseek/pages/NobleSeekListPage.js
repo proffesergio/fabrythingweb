@@ -22,7 +22,7 @@ function PortalHome() {
   const [error, setError] = useState(false);
   const [retry, setRetry] = useState(0);
   const adConfig = useAdConfig();
-  useLayoutEffect(() => { if (!loading && !error) completeStoreDocument(); }, [loading, error]);
+  useLayoutEffect(() => { if (!loading) completeStoreDocument(); }, [loading]);
 
   useEffect(() => {
     let live = true;
@@ -135,7 +135,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
   const [loadingMore, setLoadingMore] = useState(false);
   const [error, setError] = useState(false);
   const adConfig = useAdConfig();
-  useLayoutEffect(() => { if (!loading && !error) completeStoreDocument(); }, [loading, error]);
+  useLayoutEffect(() => { if (!loading) completeStoreDocument(); }, [loading]);
 
   const loadPage = useCallback(async (p, append) => {
     if (append) setLoadingMore(true); else setLoading(true);

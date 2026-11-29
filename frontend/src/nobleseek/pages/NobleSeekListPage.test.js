@@ -2,9 +2,11 @@ import React from 'react';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter, useNavigate } from 'react-router-dom';
 import NobleSeekListPage from './NobleSeekListPage';
+import { completeStoreDocument } from '../../utils/storeDocument';
 import { fetchNewsList, fetchNewsCategories, fetchSection, fetchPopular, fetchPolls } from '../api';
 
 jest.mock('../api', () => ({ ...jest.requireActual('../api'), fetchNewsList: jest.fn(), fetchNewsCategories: jest.fn(), fetchSection: jest.fn(), fetchPopular: jest.fn(), fetchPolls: jest.fn() }));
+jest.mock('../../utils/storeDocument', () => ({ completeStoreDocument: jest.fn() }));
 jest.mock('../components/NewsSeo', () => () => null);
 jest.mock('../portal/PortalHeader', () => ({ NS_ACCENT: '#F2631F', MastheadLogo: () => <img src="/nobleseek-logo-wide.png" alt="NobleSeek" /> }));
 jest.mock('../ads/adsConfig', () => ({ useAdConfig: () => ({}) }));
@@ -17,6 +19,7 @@ function Harness() { navigate = useNavigate(); return <NobleSeekListPage />; }
 function mount(path = '/nobleseek') { return render(<MemoryRouter initialEntries={[path]}><Harness /></MemoryRouter>); }
 beforeEach(() => {
   jest.clearAllMocks();
+  completeStoreDocument.mockClear();
   fetchNewsCategories.mockResolvedValue([]);
   fetchNewsList.mockResolvedValue({ results: [], count: 0 });
   fetchSection.mockResolvedValue([]);
@@ -74,6 +77,13 @@ test('homepage request failure offers retry instead of claiming no published new
   expect(screen.queryByRole('heading', { name: 'এখনো কোনো খবর প্রকাশ হয়নি' })).not.toBeInTheDocument();
   fireEvent.click(within(alert).getByRole('button', { name: 'আবার চেষ্টা করুন' }));
   expect(await screen.findByRole('heading', { level: 1, name: 'API report 8' })).toBeInTheDocument();
+});
+
+test('homepage failure releases the pre-paint loader to show its retry state', async () => {
+  fetchNewsList.mockRejectedValueOnce(new Error('offline'));
+  mount();
+  await screen.findByRole('alert');
+  expect(completeStoreDocument).toHaveBeenCalled();
 });
 
 test.each([

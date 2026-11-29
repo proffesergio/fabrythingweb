@@ -77,9 +77,14 @@ test('news preserves readable Bengali HTML and validates Unicode slugs and real 
  const news = document.replace('<html>', '<html lang="bn">').replace('<h1>', '<h1 data-news-document>');
  const html = composeDocument(shell, news);
  assert.match(html, /<html lang="bn">/);
- assert.match(html, /data-news-document/);
- assert.match(html, /main.abc.js/);
- assert.doesNotMatch(html, /id="store-document-startup"/);
+  assert.match(html, /data-news-document/);
+  assert.match(html, /main.abc.js/);
+  assert.match(html, /id="store-document-startup"/);
+  assert.match(html, /id="store-document-loader"/);
+  assert.match(html, /id="store-document-fallback-note"/);
+  assert.match(html, /html\[data-store-boot=loading\] \.store-document\{display:none\}/);
+  assert.match(html, /html\[data-store-boot=fallback\] \.store-document\{display:block\}/);
+  assert.ok(html.indexOf('id="store-document-startup"') < html.indexOf('src="/static/js/'));
  let target;
  const handler = createHandler({loadShell:()=>shell,fetchDocument:async(p)=>{target=p;return {ok:true,text:async()=>news};}});
  const res = response();
