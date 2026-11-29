@@ -4,7 +4,7 @@ import { LinearProgress } from '@mui-material';
 import Link from 'react-router-dom';
 import { useAdConfig, fetchLatestStrip } from '../api';
 import NewsCard, { NewsCardSkeleton } from '../components/NewsCard';
-import AdSlotAdsterra from '../../ads/AdSlotAdsterra';
+import AdSlotAdsterra from '../ads/AdSlotAdsterra';
 import { NS_ACCENT } from '../portal/PortalHeader';
 
 // Homepage funnel strip: latest 4 NobleSeek cards -> drives shop visitors to news (and back).
