@@ -209,3 +209,133 @@ def quote_supplier_price(source_price, policy, *, weight_grams=None):
             'shipping_cost': shipping, 'shipping_fee': None,
             'weight_grams': int(weight_value),
             'source_currency': currency}
+
+
+def round_fractional_price(base_price, *, fractional_rounding_enabled=True, currency="BDT"):
+    """Round fractional prices to nearest 10 for items < 500 BDT.
+
+    Examples:
+        1833.4 -> 1830  (below 500, round to nearest 10)
+        1290.7  -> 1290  (below 500, round to nearest 10)
+        520.3   -> 520   (500+, uses attractive rounding below)
+        1299.9  -> 1300  (500+, nearest 100)
+    """
+    if base_price is None:
+        return None
+    try:
+        amount = Decimal(str(base_price))
+        if not amount.is_finite() or amount < 0:
+            raise ValueError('Price must be finite and non-negative.')
+    except (InvalidOperation, TypeError) as exc:
+        raise ValueError('Price must be a valid decimal amount.') from exc
+    if not fractional_rounding_enabled:
+        return attractive_price(amount, currency=currency)
+    # For prices < 500 BDT, round to nearest 10
+    if amount > 0 and amount < 500:
+        # Round to nearest 10 using half-up
+        rounded = (amount / Decimal("10")).quantize(Decimal("1"), rounding=ROUND_HALF_UP) * Decimal("10")
+        return rounded
+    # For prices >= 500 BDT, use the standard attractive pricing
+    return attractive_price(amount, currency=currency)
+
+
+def commission_for(base_price, *, commission_type="percentage", commission_value=None,
+                    max_low_price_commission=None, fractional_rounding_enabled=True):
+    """Calculate commission based on product price and configuration.
+
+    Rules:
+    - Products priced < 100 BDT: no additional commission (commission = 0)
+    - Low-priced items (food from arogga etc.): max commission = 10 BDT
+    - commission_type: 'percentage', 'fixed', or 'none'
+    - commission_value: percentage (e.g. 5 for 5%) or fixed BDT amount
+    """
+    if base_price is None:
+        return Decimal("0")
+    try:
+        amount = Decimal(str(base_price))
+        if not amount.is_finite() or amount < 0:
+            raise ValueError('Price must be finite and non-negative.')
+    except (InvalidOperation, TypeError) as exc:
+        raise ValueError('Price must be a valid decimal amount.') from exc
+    # No commission for items under 100 BDT
+    if amount < 100:
+        return Decimal("0")
+    # Apply max commission limit for low-priced items
+    if max_low_price_commission is not None:
+        max_comm = Decimal(str(max_low_price_commission))
+        # We'll apply this after computing the commission
+        commission_applied = None
+    else:
+        max_comm = None
+    # Calculate commission based on type
+    if commission_type == "none":
+        return Decimal("0")
+    elif commission_type == "percentage":
+        if commission_value is None:
+            # Use default from store config - 3%
+            from core.models import StoreConfiguration
+            cfg = StoreConfiguration.get_solo()
+            commission_pct = Decimal(str(cfg.markup_percentage))
+        else:
+            commission_pct = Decimal(str(commission_value))
+        commission = (amount * commission_pct / Decimal("100")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
+        # Apply max commission limit if set
+        if max_comm is not None:
+            commission = min(commission, max_comm)
+        return commission
+    elif commission_type == "fixed":
+        if commission_value is None:
+            return Decimal("0")
+        commission = Decimal(str(commission_value))
+        # Apply max commission limit if set
+        if max_comm is not None:
+            commission = min(commission, max_comm)
+        return commission
+    else:
+        return Decimal("0")
+
+
+def apply_markup_with_commission(base_price, *, floor=None, percentage=None, config=None,
+                                  currency=None, commission_type="percentage",
+                                  commission_value=None, max_low_price_commission=None,
+                                  fractional_rounding_enabled=True):
+    """Apply markup AND commission to a base price.
+
+    This is the recommended function for computing final selling prices
+    when per-product commission configuration is needed.
+
+    Flow:
+    1. Compute markup from base_price (existing logic)
+    2. Add markup to base_price
+    3. Calculate commission on the marked-up price
+    4. Add commission to get final price
+    5. Apply attractive rounding (or fractional rounding)
+    """
+    if base_price is None:
+        return None
+    cfg = config or StoreConfiguration.get_solo()
+    base = Decimal(str(base_price))
+    # Step 1: Compute markup (existing logic)
+    markup = markup_for(base_price, floor=floor, percentage=percentage, config=cfg)
+    if markup is None:
+        return None
+    # Step 2: Add markup to base
+    marked_price = base + markup
+    # Step 3: Calculate commission on marked price
+    comm = commission_for(
+        marked_price,
+        commission_type=commission_type,
+        commission_value=commission_value,
+        max_low_price_commission=max_low_price_commission,
+        fractional_rounding_enabled=fractional_rounding_enabled
+    )
+    # Step 4: Add commission to marked price
+    price_with_comm = marked_price + comm
+    # Step 5: Apply rounding
+    selected_currency = currency if currency is not None else cfg.currency
+    minimum = base + Decimal(str(floor if floor is not None else cfg.markup_floor))
+    rounded = attractive_price(price_with_comm, currency=selected_currency,
+                               minimum=minimum if selected_currency == 'BDT' else None)
+    # Cosmetic rounding must never charge more than the markup + commission combined
+    target = price_with_comm
+    return min(rounded, target)

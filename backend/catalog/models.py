@@ -146,6 +146,31 @@ class Products(models.Model):
     source_currency=models.CharField(max_length=3, default='BDT')
     price_synced_at=models.DateTimeField(blank=True,null=True)
     addition_details=models.JSONField(default=dict,blank=True)
+    # Commission configuration per product
+    commission_type=models.CharField(
+        max_length=20, default="percentage",
+        help_text="Type of commission: 'percentage', 'fixed', or 'none'"
+    )
+    commission_value=models.DecimalField(
+        max_digits=8, decimal_places=2, blank=True, null=True,
+        help_text="Commission value: percentage (e.g. 5 for 5%) or fixed BDT amount"
+    )
+    # Price normalization rules
+    price_rounding_type=models.CharField(
+        max_length=20, default="attractive",
+        help_text="Rounding type: 'attractive' (5/10/100 bands) or 'nearest_10'"
+    )
+    # Fractional price handling: round to nearest 10 for items < 500 BDT
+    fractional_rounding_enabled=models.BooleanField(
+        default=True,
+        help_text="When true, fractional prices like 1833.4 become 1830"
+    )
+    # Max commission BDT for low-priced items (< 100 BDT)
+    max_low_price_commission=models.DecimalField(
+        max_digits=8, decimal_places=2, blank=True, null=True,
+        help_text="Maximum commission in BDT for items priced under 100 BDT. " +
+                  "Set to 10 for food items from arogga."
+    )
     category_id=models.ForeignKey(Categories,on_delete=models.CASCADE,blank=True,null=True,related_name='category_id_products')
     domain_user_id=models.ForeignKey(Users,on_delete=models.CASCADE,blank=True,null=True,related_name='domain_user_id_products')
     added_by_user_id=models.ForeignKey(Users,on_delete=models.CASCADE,blank=True,null=True,related_name='added_by_user_id_products')

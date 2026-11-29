@@ -223,12 +223,21 @@ class PublishingSettings(models.Model):
 
 
 class AdConfig(models.Model):
-    """Singleton (pk=1) controlling AdSense density. Frontend reads it via
+    """Singleton (pk=1) controlling AdSense + Adsterra density. Frontend reads it via
     public /api/store/nobleseek/ad-config/ and <AdSlot/> hides itself when
-    disabled — so you can kill shop ads without redeploying."""
+    disabled — so you can kill shop ads without redeploy."""
 
     adsense_client = models.CharField(max_length=64, blank=True, default="",
                                       help_text="ca-pub-XXXXXXXXXXXXXXXX")
+    # Adsterra slot ids (from Adsterra dashboard > Monetize > Ad units).
+    slot_adsterra_160x300 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_160x600 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_300x250 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_320x50 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_468x60 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_728x90 = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_native = models.CharField(max_length=32, blank=True, default="")
+    slot_adsterra_popunder = models.CharField(max_length=32, blank=True, default="")
     # Manual slot ids created in AdSense > Ads > By site > New ad unit.
     slot_top = models.CharField(max_length=32, blank=True, default="")
     slot_inarticle_1 = models.CharField(max_length=32, blank=True, default="")

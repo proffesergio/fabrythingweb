@@ -74,6 +74,9 @@ class StorefrontProductListSerializer(serializers.ModelSerializer):
             'average_rating', 'review_count', 'discount_percentage',
             'total_stock', 'created_at',
             'shipping_fee', 'effective_shipping_fee', 'free_shipping',
+            'commission_type', 'commission_value',
+            'price_rounding_type', 'fractional_rounding_enabled',
+            'max_low_price_commission',
         ]
 
     def get_image(self, obj):
@@ -155,6 +158,9 @@ class StorefrontProductDetailSerializer(StorefrontProductListSerializer):
             'rating_distribution', 'reviews', 'questions',
             'created_at',
             'shipping_fee', 'effective_shipping_fee', 'free_shipping',
+            'commission_type', 'commission_value',
+            'price_rounding_type', 'fractional_rounding_enabled',
+            'max_low_price_commission',
         ]
 
     def get_variants(self, obj):

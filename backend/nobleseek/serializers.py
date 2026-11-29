@@ -138,9 +138,11 @@ class PublishingSettingsSerializer(serializers.ModelSerializer):
 class AdConfigSerializer(serializers.ModelSerializer):
     class Meta:
         model = AdConfig
-        fields = ["adsense_client", "slot_top", "slot_inarticle_1",
-                  "slot_inarticle_2", "slot_sidebar", "slot_multiplex",
-                  "slot_shop_subtle", "auto_ads_low_sitewide",
+        fields = ["adsense_client", "slot_adsterra_160x300", "slot_adsterra_160x600",
+                  "slot_adsterra_300x250", "slot_adsterra_320x50", "slot_adsterra_468x60",
+                  "slot_adsterra_728x90", "slot_adsterra_native", "slot_adsterra_popunder",
+                  "slot_top", "slot_inarticle_1", "slot_inarticle_2", "slot_sidebar",
+                  "slot_multiplex", "slot_shop_subtle", "auto_ads_low_sitewide",
                   "news_detail_max_ads", "shop_ads_enabled",
                   "anchor_on_news_only"]
 
