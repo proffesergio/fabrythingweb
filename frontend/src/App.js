@@ -22,6 +22,7 @@ import AppSplash from './storefront/components/AppSplash';
 import InstallPrompt from './storefront/components/InstallPrompt';
 import Box from '@mui/material/Box';
 import { trackPageview } from './utils/analytics';
+import { Analytics } from '@vercel/analytics/react';
 
 // Vendor (Restaurant-role) dashboard imports
 
@@ -366,6 +367,7 @@ function App() {
           <RouterProvider router={router}/>
         </Suspense>
         <InstallPrompt router={router}/>
+        <Analytics/>
         <ToastContainer position="bottom-right" theme='colored' autoclose={3000} hideProgressBar={false} style={{marginBottom:'30px'}}/>
     </>
   );

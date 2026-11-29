@@ -1,8 +1,8 @@
 import React, { useEffect, useState } from 'react';
-import { Box, Container, Grid, Typography, Button } from '@mui-material';
-import { LinearProgress } from '@mui-material';
-import Link from 'react-router-dom';
-import { useAdConfig, fetchLatestStrip } from '../api';
+import { Box, Container, Grid, Typography, Button, LinearProgress } from '@mui/material';
+import { Link } from 'react-router-dom';
+import { fetchLatestStrip } from '../api';
+import { useAdConfig } from '../ads/adsConfig';
 import NewsCard, { NewsCardSkeleton } from '../components/NewsCard';
 import AdSlotAdsterra from '../ads/AdSlotAdsterra';
 import { NS_ACCENT } from '../portal/PortalHeader';
@@ -17,10 +17,8 @@ export default function NobleSeekStrip() {
   }, []);
   return (
     <Container maxWidth="lg" sx={{ mt: 4, mb: 2 }}>
-      {isLoading ? (
-        <LinearProgress variant="determinate" sx={{ height: 3, mb: 1, bgcolor: 'transparent', '& .MuiLinearProgress-bar': { bgcolor: NS_ACCENT } }} />
-      ) : (
-        <LinearProgress variant="determinate" sx={{ display: 'none' }} />
+      {isLoading && (
+        <LinearProgress sx={{ height: 3, mb: 1, bgcolor: 'transparent', '& .MuiLinearProgress-bar': { bgcolor: NS_ACCENT } }} />
       )}
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', mb: 1.5 }}>
         <Typography variant="h5" fontWeight={900}>
