@@ -138,8 +138,8 @@ export default function NobleSeekDetailPage() {
             </Typography>
           )}
 
-          <AdSlot slot={adConfig.slot_top} placement="leaderboard" format="auto" minHeight={90} />
-          <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} placement="leaderboard" label="Article Top Leaderboard" />
+          {adConfig.slot_top && <AdSlot slot={adConfig.slot_top} placement="leaderboard" format="auto" minHeight={90} />}
+          <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} mobileSlotId={adConfig.slot_adsterra_320x50} size="728x90" placement="leaderboard" label="Article Top Leaderboard" />
 
           {article.hero_image && (
             <Box sx={{ mb: 2 }}>
@@ -151,7 +151,7 @@ export default function NobleSeekDetailPage() {
           <Box className="ns-sans" sx={{ '& img': { maxWidth: '100%', borderRadius: 0 }, '& h2': { mt: 3, fontSize: '1.3rem', fontFamily: "'Noto Serif Bengali', serif", fontWeight: 800 }, '& p': { lineHeight: 1.95, mb: 1.75, fontSize: '1.05rem', color: '#222' }, '& ul': { lineHeight: 1.9 } }}>
             <InArticleBody html={article.body_html} slots={slots} dropCap />
           </Box>
-          <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} placement="in-article" label="In-Article Medium Rectangle" />
+          <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="In-Article Medium Rectangle" />
 
           {article.tags?.length > 0 && (
             <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 3 }}>
@@ -173,15 +173,14 @@ export default function NobleSeekDetailPage() {
 
         <Grid item xs={12} md={4}>
           <Box sx={{ position: { md: 'sticky' }, top: 70, display: 'flex', flexDirection: 'column', gap: 2 }}>
-            <AdSlot slot={adConfig.slot_sidebar} placement="sidebar" format="auto" minHeight={250} />
-            <AdSlotAdsterra slotId={adConfig.slot_adsterra_160x600} placement="sidebar" label="Article Sidebar 160x600" />
+            {adConfig.slot_sidebar && <AdSlot slot={adConfig.slot_sidebar} placement="sidebar" format="auto" minHeight={250} />}
             <MostRead />
             <Box sx={{ p: 2.5, borderRadius: 0, bgcolor: NS_NAVY, color: 'white', textAlign: 'center' }}>
               <Typography variant="subtitle1" fontWeight={900} className="ns-serif">নোবেলসিক ফলো করুন</Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', mt: 0.5 }} className="ns-sans">সর্বশেষ খবর সবার আগে পেতে ফেসবুক পেজে যুক্ত হোন।</Typography>
               <Button component="a" href="https://www.facebook.com/nobleseek" target="_blank" rel="noreferrer" variant="contained" fullWidth sx={{ mt: 1.5, bgcolor: NS_ACCENT }} className="ns-sans">ফেসবুকে ফলো করুন</Button>
             </Box>
-            <AdSlot slot={adConfig.slot_multiplex} format="autorelaxed" minHeight={250} />
+            {adConfig.slot_multiplex && <AdSlot slot={adConfig.slot_multiplex} format="autorelaxed" minHeight={250} />}
           </Box>
         </Grid>
       </Grid>

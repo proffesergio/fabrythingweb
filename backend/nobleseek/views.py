@@ -1,8 +1,13 @@
 """Public NobleSeek API — AllowAny, published-only, cached lists."""
+import re
+
 from django.core.cache import cache
 from django.db import models, transaction
 from django.db.models import Count, Q
+from django.http import HttpResponse, HttpResponseBadRequest
 from django.utils import timezone
+from django.views.decorators.clickjacking import xframe_options_exempt
+from django.views.decorators.http import require_GET
 from rest_framework import generics, status
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -190,6 +195,76 @@ class AdConfigPublicView(APIView):
         cfg = AdConfig.get_solo()
         return renderResponse(data=AdConfigSerializer(cfg).data,
                               message="Ad config")
+
+
+_AD_FRAME_SIZES = {
+    "160x300": (160, 300),
+    "160x600": (160, 600),
+    "300x250": (300, 250),
+    "320x50": (320, 50),
+    "468x60": (468, 60),
+    "728x90": (728, 90),
+}
+_AD_FRAME_KEY = re.compile(r"^[a-f0-9]{32}$", re.IGNORECASE)
+_AD_FRAME_TEMPLATE = """<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>html,body{margin:0;padding:0;width:100%;height:100%;background:transparent;overflow:hidden;display:flex;align-items:center;justify-content:center}</style>
+</head>
+<body>
+<script>
+(function () {
+  var size = '__SIZE__';
+  var settled = false;
+  function notify(type) {
+    try { window.parent.postMessage({ source: 'ns-adsterra', type: type, size: size }, '*'); } catch (e) {}
+  }
+  function hasCreative() { return !!document.querySelector('iframe, img, a'); }
+  function check() {
+    if (!settled && hasCreative()) { settled = true; notify('filled'); }
+  }
+  var observer = window.MutationObserver ? new MutationObserver(check) : null;
+  if (observer) observer.observe(document.documentElement, { childList: true, subtree: true });
+  var poll = setInterval(check, 500);
+  setTimeout(function () {
+    if (settled) return;
+    settled = true;
+    clearInterval(poll);
+    if (observer) observer.disconnect();
+    notify(hasCreative() ? 'filled' : 'empty');
+  }, 6000);
+})();
+</script>
+<script>atOptions={"key":"__KEY__","format":"iframe","height":__HEIGHT__,"width":__WIDTH__,"params":{}};</script>
+<script src="https://www.highperformanceformat.com/__KEY__/invoke.js"></script>
+</body>
+</html>
+"""
+
+
+@require_GET
+@xframe_options_exempt
+def ad_frame(request):
+    """Cross-origin Adsterra wrapper. The banner script needs its own real
+    origin (cookies/storage), so it runs on the API host inside an iframe the
+    news bundle embeds. It reports fill status back via postMessage so the
+    parent can collapse empty slots instead of leaving blank boxes."""
+    key = str(request.GET.get("key", "")).strip()
+    size = str(request.GET.get("size", "")).strip()
+    dimensions = _AD_FRAME_SIZES.get(size)
+    if not _AD_FRAME_KEY.match(key) or not dimensions:
+        return HttpResponseBadRequest("invalid ad frame parameters")
+    width, height = dimensions
+    doc = (_AD_FRAME_TEMPLATE
+           .replace("__KEY__", key)
+           .replace("__SIZE__", size)
+           .replace("__WIDTH__", str(width))
+           .replace("__HEIGHT__", str(height)))
+    response = HttpResponse(doc, content_type="text/html; charset=utf-8")
+    response["Cache-Control"] = "public, max-age=300"
+    return response
 
 
 class FlatPagePublicView(APIView):

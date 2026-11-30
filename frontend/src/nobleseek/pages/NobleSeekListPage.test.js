@@ -9,7 +9,7 @@ jest.mock('../api', () => ({ ...jest.requireActual('../api'), fetchNewsList: jes
 jest.mock('../../utils/storeDocument', () => ({ completeStoreDocument: jest.fn() }));
 jest.mock('../components/NewsSeo', () => () => null);
 jest.mock('../portal/PortalHeader', () => ({ NS_ACCENT: '#F2631F', MastheadLogo: () => <img src="/nobleseek-logo-wide.png" alt="NobleSeek" /> }));
-jest.mock('../ads/adsConfig', () => ({ useAdConfig: () => ({}) }));
+jest.mock('../ads/adsConfig', () => ({ ...jest.requireActual('../ads/adsConfig'), useAdConfig: () => ({}) }));
 jest.mock('../ads/AdSlot', () => ({ placement }) => <aside aria-label={`ad ${placement}`} />);
 
 const story = (id) => ({ id, slug: `report-${id}`, headline: `API report ${id}`, hero_image: `https://news.example/${id}.jpg`, hero_image_alt: `API photo ${id}` });

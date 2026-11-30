@@ -283,3 +283,27 @@ class NobleSeekCategorySafetyTests(TestCase):
         assert Article.objects.filter(pk=art.pk).exists()
         assert Article.objects.count() == 1
         assert FlatPage.objects.count() == 0
+
+
+class AdFrameTests(TestCase):
+    """The Adsterra wrapper runs on the API origin so the banner script gets
+    real storage access while staying cross-origin to the news bundle."""
+
+    KEY = "a5ba0d56ccdea18ff008288cc691ee56"
+
+    def test_valid_frame_serves_invoke_snippet(self):
+        r = self.client.get(f"/api/store/nobleseek/ad-frame/?key={self.KEY}&size=300x250")
+        assert r.status_code == 200, r.content[:200]
+        body = r.content.decode()
+        assert f"https://www.highperformanceformat.com/{self.KEY}/invoke.js" in body
+        assert '"width":300' in body and '"height":250' in body
+        assert "ns-adsterra" in body
+        assert "X-Frame-Options" not in r.headers
+
+    def test_rejects_invalid_key(self):
+        r = self.client.get("/api/store/nobleseek/ad-frame/?key=nope&size=300x250")
+        assert r.status_code == 400
+
+    def test_rejects_unsupported_size(self):
+        r = self.client.get(f"/api/store/nobleseek/ad-frame/?key={self.KEY}&size=1x1")
+        assert r.status_code == 400

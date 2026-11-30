@@ -1,80 +1,141 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useAdConfig, shouldSuppressAds } from './adsConfig';
+import { shouldSuppressAds } from './adsConfig';
 
-const ADSTERRA_KEYS = {
+const KEYS_BY_SIZE = {
   '160x300': '46831e75f1ae3ce72fbaa5522b6481ae',
-  '160x300_1': '46831e75f1ae3ce72fbaa5522b6481ae',
   '160x600': 'c74f057e44f3b6662682db69a8ad8818',
-  '160x600_1': 'c74f057e44f3b6662682db69a8ad8818',
   '300x250': 'a5ba0d56ccdea18ff008288cc691ee56',
-  '300x250_1': 'a5ba0d56ccdea18ff008288cc691ee56',
   '320x50': '1ed617b57226cc19541c9a99c7ef127f',
-  '320x50_1': '1ed617b57226cc19541c9a99c7ef127f',
   '468x60': '037b93f05d15cccd37666647c716918c',
-  '468x60_1': '037b93f05d15cccd37666647c716918c',
   '728x90': 'e639f47accf63dd3b14aa9a2a8a031a3',
-  '728x90_1': 'e639f47accf63dd3b14aa9a2a8a031a3',
 };
 
-export default function AdSlotAdsterra({ slotId, format = 'iframe', layout, style, label = 'Advertisement', minHeight = 90, placement }) {
+const DIMENSIONS_BY_SIZE = {
+  '160x300': [160, 300],
+  '160x600': [160, 600],
+  '300x250': [300, 250],
+  '320x50': [320, 50],
+  '468x60': [468, 60],
+  '728x90': [728, 90],
+};
+
+const DEFAULT_SIZE_BY_PLACEMENT = {
+  leaderboard: '728x90',
+  'in-article': '300x250',
+  sidebar: '160x600',
+};
+
+const WIDE_SIZES = ['468x60', '728x90'];
+const HEX_KEY = /^[a-f0-9]{32}$/i;
+const MOBILE_QUERY = '(max-width: 767px)';
+const FILL_TIMEOUT_MS = 9000;
+const FRAME_URL = process.env.REACT_APP_ADSTERRA_FRAME_URL || 'https://fabrythingapi.vercel.app/api/store/nobleseek/ad-frame/';
+const FRAME_ORIGIN = (() => {
+  try { return new URL(FRAME_URL).origin; } catch (error) { return ''; }
+})();
+
+function sizeToken(value) {
+  const token = String(value || '').trim().replace(/_1$/, '');
+  return DIMENSIONS_BY_SIZE[token] ? token : '';
+}
+
+function resolveKey(value) {
+  const token = String(value || '').trim();
+  if (HEX_KEY.test(token)) return token.toLowerCase();
+  return KEYS_BY_SIZE[sizeToken(token)] || '';
+}
+
+function frameUrl(key, size) {
+  const separator = FRAME_URL.includes('?') ? '&' : '?';
+  return `${FRAME_URL}${separator}key=${key}&size=${size}`;
+}
+
+function useMediaQuery(query) {
+  const [matches, setMatches] = useState(false);
+  useEffect(() => {
+    if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') return undefined;
+    const mql = window.matchMedia(query);
+    const update = () => setMatches(mql.matches);
+    update();
+    if (mql.addEventListener) mql.addEventListener('change', update);
+    else if (mql.addListener) mql.addListener(update);
+    return () => {
+      if (mql.removeEventListener) mql.removeEventListener('change', update);
+      else if (mql.removeListener) mql.removeListener(update);
+    };
+  }, [query]);
+  return matches;
+}
+
+export default function AdSlotAdsterra({ slotId, mobileSlotId, size, mobileSize, placement, label = 'Advertisement', style }) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
-  const [pushed, setPushed] = useState(false);
+  const [status, setStatus] = useState('loading');
+  const isMobile = useMediaQuery(MOBILE_QUERY);
   const location = useLocation();
-  const adConfig = useAdConfig();
+  const requestedSize = sizeToken(size) || DEFAULT_SIZE_BY_PLACEMENT[placement] || '728x90';
+  const wide = WIDE_SIZES.includes(requestedSize);
+  const activeSize = isMobile && wide ? sizeToken(mobileSize) || '320x50' : requestedSize;
+  const activeSlot = isMobile && wide ? mobileSlotId : slotId;
+  const key = resolveKey(activeSlot);
+  const [width, height] = DIMENSIONS_BY_SIZE[activeSize] || DIMENSIONS_BY_SIZE['728x90'];
 
   useEffect(() => {
     const el = ref.current;
-    if (!el) return undefined;
+    if (!el || !key) return undefined;
     if (!('IntersectionObserver' in window)) { setVisible(true); return undefined; }
-    const io = new IntersectionObserver((entries) => {
-      if (entries.some(e => e.isIntersecting)) { setVisible(true); io.disconnect(); }
+    const observer = new IntersectionObserver((entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) { setVisible(true); observer.disconnect(); }
     }, { rootMargin: '400px 0px' });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [slotId, placement]);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [key]);
 
   useEffect(() => {
-    if (!visible || pushed || !slotId || shouldSuppressAds(location.pathname)) return;
-    let cancelled = false;
-    const adsterraKey = ADSTERRA_KEYS[slotId] || '';
-    if (adsterraKey) {
-      const existing = document.querySelector(`script[data-ns-adsterra-key="${adsterraKey}"]`);
-      if (!existing) {
-        const s = document.createElement('script');
-        s.src = `https://bicea.org/22/${adsterraKey}`;
-        s.setAttribute('data-ns-adsterra-key', adsterraKey);
-        s.async = true;
-        s.dataset.cfasync = 'false';
-        document.head.appendChild(s);
-      }
-    }
-    if (!cancelled) setPushed(true);
-    return () => { cancelled = true; };
-  }, [visible, pushed, slotId, location.pathname]);
+    if (!key) return undefined;
+    let settled = false;
+    setStatus('loading');
+    const onMessage = (event) => {
+      if (event.origin !== FRAME_ORIGIN) return;
+      const data = event.data || {};
+      if (data.source !== 'ns-adsterra' || data.size !== activeSize) return;
+      if (data.type === 'filled') { settled = true; setStatus('filled'); }
+      else if (data.type === 'empty') { settled = true; setStatus('empty'); }
+    };
+    window.addEventListener('message', onMessage);
+    const timer = setTimeout(() => { if (!settled) setStatus('empty'); }, FILL_TIMEOUT_MS);
+    return () => { window.removeEventListener('message', onMessage); clearTimeout(timer); };
+  }, [key, activeSize]);
 
   if (shouldSuppressAds(location.pathname)) return null;
-  const reservedStyle = {
-    margin: '24px auto', textAlign: 'center', minHeight,
-    width: '100%', maxWidth: placement === 'sidebar' ? 300 : placement === 'leaderboard' ? 970 : undefined,
-    background: '#f4f4f4', overflow: 'hidden', ...style,
-  };
-  if (!slotId) {
-    if (!placement) return null;
-    return (
-      <aside ref={ref} aria-label={label} data-ad-placement={placement} style={{ ...reservedStyle, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
-        <span style={{ fontSize: 10, color: '#767676', letterSpacing: '0.1em', textTransform: 'uppercase' }}>{label}</span>
-      </aside>
-    );
-  }
+  if (isMobile && placement === 'sidebar') return null;
+  if (!key || status === 'empty') return null;
+
   return (
-    <aside ref={ref} data-ad-placement={placement} style={reservedStyle} aria-label={label}>
-      <div style={{ fontSize: 10, letterSpacing: '0.12em', textTransform: 'uppercase', color: '#94a3b8', marginBottom: 4 }}>{label}</div>
+    <aside
+      ref={ref}
+      aria-label={label}
+      data-ad-placement={placement}
+      data-adsterra-size={activeSize}
+      data-ad-status={status}
+      style={{ margin: placement === 'sidebar' ? '0 auto' : '16px auto', width: '100%', maxWidth: width, display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 4, ...style }}
+    >
+      {status === 'filled' && (
+        <span style={{ fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#94a3b8' }}>Advertisement</span>
+      )}
       {visible && (
         <iframe
-          style={{ display: 'block', width: '100%', height: '100%', border: 'none' }}
-          srcDoc=""
+          key={`${key}-${activeSize}`}
+          title={`${label} advertisement`}
+          src={frameUrl(key, activeSize)}
+          width={width}
+          height={height}
+          scrolling="no"
+          frameBorder="0"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          referrerPolicy="no-referrer-when-downgrade"
+          style={{ display: 'block', border: 0, width, height, maxWidth: '100%', background: 'transparent' }}
         />
       )}
     </aside>

@@ -8,7 +8,7 @@ from .views import (AdConfigPublicView, ArticleDetailView, ArticleListView,
                     CommentFlagView, CommentListCreateView, FlatPagePublicView,
                     LatestStripView, NewsCategoryListView, NewsRssView,
                     NewsSitemapView, PollListView, PollVoteView,
-                    PushSubscribeView, RelatedArticlesView)
+                    PushSubscribeView, RelatedArticlesView, ad_frame)
 from .views_admin import (AdminAdConfigView, AdminArticleDetailView,
                            AdminArticleListCreateView, AdminCategoryDetailView,
                            AdminCategoryListCreateView, AdminCategoryRestoreView, AdminCommentDetailView,
@@ -41,6 +41,7 @@ urlpatterns = [
     path("sitemap.xml", NewsXmlSitemapView.as_view(), name="ns_sitemap_xml"),
     path("rss-data/", NewsRssView.as_view(), name="ns_rss"),
     path("ad-config/", AdConfigPublicView.as_view(), name="ns_adconfig"),
+    path("ad-frame/", ad_frame, name="ns_ad_frame"),
     path("pages/<str:slug>/", FlatPagePublicView.as_view(), name="ns_page"),
     path("comments/", CommentListCreateView.as_view(), name="ns_comments"),
     path("comments/<int:pk>/flag/", CommentFlagView.as_view(), name="ns_flag"),
