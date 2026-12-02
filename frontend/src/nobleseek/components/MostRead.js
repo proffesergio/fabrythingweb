@@ -1,23 +1,31 @@
 import React, { useEffect, useId, useState } from 'react';
 import { Box, Typography, Tabs, Tab } from '@mui/material';
 import { Link } from 'react-router-dom';
-import { fetchPopular, fetchSection } from '../api';
+import { fetchNewsList, fetchPopular, fetchSection } from '../api';
 import { TextOnlyItem } from './NewsCards';
 import { MastheadLogo, NS_ACCENT } from '../portal/PortalHeader';
 
 // Each tab keeps its own API ordering; empty latest never substitutes popularity.
 export default function MostRead({ latest = [], limit = 5 }) {
   const [tab, setTab] = useState(0);
+  const [fetchedLatest, setFetchedLatest] = useState([]);
   const [popular, setPopular] = useState([]);
   const [loading, setLoading] = useState(true);
   const id = useId();
   useEffect(() => {
     let live = true;
-    fetchPopular(5).then((items) => { if (live) setPopular(Array.isArray(items) ? items : []); })
-      .catch(() => {}).finally(() => { if (live) setLoading(false); });
+    Promise.all([
+      fetchNewsList({ pageSize: limit }).then((result) => result.results || []),
+      fetchPopular(limit),
+    ]).then(([latestItems, popularItems]) => {
+      if (!live) return;
+      setFetchedLatest(Array.isArray(latestItems) ? latestItems : []);
+      setPopular(Array.isArray(popularItems) ? popularItems : []);
+    }).catch(() => {}).finally(() => { if (live) setLoading(false); });
     return () => { live = false; };
-  }, []);
-  const items = (tab === 0 ? latest : popular).slice(0, limit);
+  }, [limit]);
+  const latestItems = latest.length ? latest : fetchedLatest;
+  const items = (tab === 0 ? latestItems : popular).slice(0, limit);
   return (
     <Box sx={{ borderTop: '3px solid #00141A', bgcolor: '#FEFEFE', minWidth: 0 }}>
       <Tabs aria-label="সংবাদ তালিকা" value={tab} onChange={(_, value) => setTab(value)} variant="fullWidth" sx={{ bgcolor: '#00141A', '& .MuiTab-root': { color: '#c6ced8', fontWeight: 700, fontSize: 16, minWidth: 0, px: 1 }, '& .Mui-selected': { color: '#fff !important' }, '& .MuiTabs-indicator': { backgroundColor: '#fff' } }}>

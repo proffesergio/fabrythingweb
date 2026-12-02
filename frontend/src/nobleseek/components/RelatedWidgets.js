@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Grid, Typography } from '@mui/material';
 import { fetchRelated } from '../api';
-import { SecondaryCard, SectionHeader } from './NewsCards';
+import { HorizontalCard, SecondaryCard, SectionHeader } from './NewsCards';
 
 export function RelatedNews({ slug }) {
   const [items, setItems] = useState([]);
@@ -20,6 +20,23 @@ export function RelatedNews({ slug }) {
           </Grid>
         ))}
       </Grid>
+    </Box>
+  );
+}
+
+export function SuggestedNews({ slug, limit = 4 }) {
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    if (!slug) return undefined;
+    let live = true;
+    fetchRelated(slug).then((news) => { if (live) setItems(Array.isArray(news) ? news.slice(0, limit) : []); }).catch(() => {});
+    return () => { live = false; };
+  }, [slug, limit]);
+  if (!items.length) return null;
+  return (
+    <Box component="section" aria-label="প্রস্তাবিত খবর" sx={{ borderTop: '3px solid #F2631F', bgcolor: '#FEFEFE', px: 1.5, pb: 0.5 }}>
+      <Typography component="h2" className="ns-serif" sx={{ fontSize: '1.25rem', fontWeight: 900, py: 1.25, borderBottom: '1px solid #E8E8E8' }}>আরও খবর</Typography>
+      {items.map((article) => <HorizontalCard key={article.id || article.slug} article={article} thumb={92} utm="article-sidebar-suggested" />)}
     </Box>
   );
 }

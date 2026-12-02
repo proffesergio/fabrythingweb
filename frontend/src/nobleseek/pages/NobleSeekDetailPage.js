@@ -7,7 +7,7 @@ import { formatNewsTime, formatViews, timeAgoBn } from '../bn';
 import NewsSeo from '../components/NewsSeo';
 import ShareBar, { FacebookComments } from '../components/ShareBar';
 import CommentsSection from '../components/CommentsSection';
-import { RelatedNews } from '../components/RelatedWidgets';
+import { RelatedNews, SuggestedNews } from '../components/RelatedWidgets';
 import MostRead from '../components/MostRead';
 import AdSlot from '../ads/AdSlot';
 import AdSlotAdsterra from '../ads/AdSlotAdsterra';
@@ -101,8 +101,8 @@ export default function NobleSeekDetailPage() {
         {' • '}<Link to={`/nobleseek/${article.slug}?amp=1`} style={{ color: NS_ACCENT }}>দ্রুত সংস্করণ ⚡</Link>
       </Typography>
 
-      <Grid container spacing={3}>
-        <Grid item xs={12} md={8}>
+      <Grid container spacing={{ xs: 3, lg: 4 }}>
+        <Grid item xs={12} md={8} lg={8}>
           <Box sx={{ display: 'flex', gap: 1, mb: 1 }}>
             <Chip size="small" label={catLabel} sx={{ bgcolor: NS_ACCENT, color: 'white', fontWeight: 700 }} className="ns-sans" />
             {article.is_breaking && <Chip size="small" label="ব্রেকিং" color="error" className="ns-sans" />}
@@ -171,15 +171,17 @@ export default function NobleSeekDetailPage() {
           <RelatedNews slug={article.slug} />
         </Grid>
 
-        <Grid item xs={12} md={4}>
-          <Box sx={{ position: { md: 'sticky' }, top: 70, display: 'flex', flexDirection: 'column', gap: 2 }}>
+        <Grid item xs={12} md={4} lg={4}>
+          <Box component="aside" aria-label="প্রাসঙ্গিক সংবাদ ও বিজ্ঞাপন" sx={{ position: { md: 'sticky' }, top: 70, display: 'flex', flexDirection: 'column', gap: 2 }}>
             {adConfig.slot_sidebar && <AdSlot slot={adConfig.slot_sidebar} placement="sidebar" format="auto" minHeight={250} />}
             <MostRead />
+            <SuggestedNews slug={article.slug} />
             <Box sx={{ p: 2.5, borderRadius: 0, bgcolor: NS_NAVY, color: 'white', textAlign: 'center' }}>
               <Typography variant="subtitle1" fontWeight={900} className="ns-serif">নোবেলসিক ফলো করুন</Typography>
               <Typography variant="body2" sx={{ color: 'rgba(255,255,255,0.7)', mt: 0.5 }} className="ns-sans">সর্বশেষ খবর সবার আগে পেতে ফেসবুক পেজে যুক্ত হোন।</Typography>
               <Button component="a" href="https://www.facebook.com/nobleseek" target="_blank" rel="noreferrer" variant="contained" fullWidth sx={{ mt: 1.5, bgcolor: NS_ACCENT }} className="ns-sans">ফেসবুকে ফলো করুন</Button>
             </Box>
+            <AdSlotAdsterra slotId={adConfig.slot_adsterra_160x600} size="160x600" placement="sidebar" label="Article Sidebar Skyscraper" />
             {adConfig.slot_multiplex && <AdSlot slot={adConfig.slot_multiplex} format="autorelaxed" minHeight={250} />}
           </Box>
         </Grid>
