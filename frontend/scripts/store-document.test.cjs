@@ -102,8 +102,12 @@ test('news preserves readable Bengali HTML and validates Unicode slugs and real 
 
 test('publisher verification is present on public documents and ads.txt is plain authorized inventory', () => {
  const publicShell=fs.readFileSync(path.join(__dirname,'../public/index.html'),'utf8');
- assert.match(publicShell, /<head>[\s\S]*<script async data-ns-adsense="1" src="https:\/\/pagead2.googlesyndication.com\/pagead\/js\/adsbygoogle.js\?client=ca-pub-1712742966437949" crossorigin="anonymous"><\/script>[\s\S]*<\/head>/);
+ assert.match(publicShell, /<head>[\s\S]*<script async data-ns-adsense="1" src="https:\/\/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle.js\?client=ca-pub-1712742966437949" crossorigin="anonymous"><\/script>[\s\S]*<\/head>/);
+ // HilltopAds verifies both the meta tag and the downloaded txt file at the root.
+ assert.match(publicShell, /<meta name="642c52d7cc549b0d21a096a80269a13c93616f9a" content="642c52d7cc549b0d21a096a80269a13c93616f9a" \/>/);
+ assert.equal(fs.readFileSync(path.join(__dirname,'../public/642c52d7cc549b0d21a0.txt'),'utf8').trim(),'96a80269a13c93616f9a');
  const html=composeDocument(publicShell.replace('%PUBLIC_URL%', '') + '<!-- /static/js/ -->',document);
+ assert.match(html, /642c52d7cc549b0d21a096a80269a13c93616f9a/);
  assert.equal((html.match(/pagead2\.googlesyndication\.com\/pagead\/js\/adsbygoogle\.js/g)||[]).length,1);
  assert.equal(fs.readFileSync(path.join(__dirname,'../public/ads.txt'),'utf8').trim(),'google.com, pub-1712742966437949, DIRECT, f08c47fec0942fa0');
  const config=require('../vercel.json');
