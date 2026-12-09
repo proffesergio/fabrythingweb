@@ -12,7 +12,11 @@ import AdSlot from '../ads/AdSlot';
 import AdSlotAdsterra from '../ads/AdSlotAdsterra';
 import { useAdConfig } from '../ads/adsConfig';
 
-const HOME_SECTIONS = ['sports', 'tech', 'bangladesh', 'world', 'economy', 'politics', 'entertainment', 'lifestyle', 'opinion'];
+const HOME_SECTIONS = ['sports', 'tech', 'bangladesh', 'world', 'economy', 'business', 'politics', 'entertainment', 'lifestyle', 'education', 'opinion'];
+const HOME_BATCH = 36;
+const HOME_GRID = 24;
+const SECTION_BATCH = 7;
+const LIST_PAGE_SIZE = 18;
 
 function PortalHome() {
   const [cats, setCats] = useState([]);
@@ -33,7 +37,7 @@ function PortalHome() {
       try {
         const [c, l] = await Promise.all([
           fetchNewsCategories().catch(() => []),
-          fetchNewsList({ pageSize: 24 }),
+          fetchNewsList({ pageSize: HOME_BATCH }),
         ]);
         if (!live) return;
         setCats(c || []);
@@ -44,7 +48,7 @@ function PortalHome() {
         // waking API. Each populated section becomes usable as it arrives.
         for (let index = 0; index < HOME_SECTIONS.length && live; index += 3) {
           const entries = await Promise.all(HOME_SECTIONS.slice(index, index + 3)
-            .map((s) => fetchSection(s, 5).then((r) => [s, r]).catch(() => [s, []])));
+            .map((s) => fetchSection(s, SECTION_BATCH).then((r) => [s, r]).catch(() => [s, []])));
           if (live) setSections((previous) => ({ ...previous, ...Object.fromEntries(entries) }));
         }
       } catch { if (live) { setError(true); setLoading(false); } }
@@ -56,7 +60,7 @@ function PortalHome() {
   const hero = latest.find((a) => a.is_breaking) || latest.find((a) => a.is_featured) || latest[0];
   const secondary = latest.filter((a) => a !== hero).slice(0, 2);
   const rail = latest.filter((a) => a !== hero && !secondary.includes(a)).slice(0, 5);
-  const grid = latest.filter((a) => a !== hero && !secondary.includes(a) && !rail.includes(a)).slice(0, 12);
+  const grid = latest.filter((a) => a !== hero && !secondary.includes(a) && !rail.includes(a)).slice(0, HOME_GRID);
 
   const visibleSections = HOME_SECTIONS.filter((section) => section !== 'opinion' && sections[section]?.length);
   return (
@@ -88,7 +92,10 @@ function PortalHome() {
             <NewsRow items={grid} utm="portal-latest" />
           </Box>}
           {!grid.length && <SectionHeader title={`সর্বশেষ (${count}টি খবর)`} to="/nobleseek?search=" actionLabel="সব খবর" />}
-          {count > 12 && <Button component={Link} to="/nobleseek?page=2" sx={{ mt: 2 }}>পরের পৃষ্ঠা</Button>}
+          {grid.length > 0 && (
+            <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="Homepage Latest Medium Rectangle" />
+          )}
+          {count > HOME_GRID && <Button component={Link} to="/nobleseek?page=2" sx={{ mt: 2 }}>পরের পৃষ্ঠা</Button>}
           <Box data-news-topics sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, columnGap: { xs: 3, md: 6 }, rowGap: 1, mt: 2 }}>
             {visibleSections.map((section) => <TopicSection key={section} title={sectionName(section, cats)} section={section} articles={sections[section]} />)}
           </Box>
@@ -121,7 +128,7 @@ function TopicSection({ title, section, articles }) {
   return <Box component="section" aria-label={title} sx={{ minWidth: 0 }}>
     <SectionHeader title={title} to={`/nobleseek?category=${section}`} />
     <SecondaryCard article={articles[0]} utm={`portal-${section}`} />
-    <Box sx={{ mt: 1.5 }}>{articles.slice(1, 5).map((article) => <Box key={article.id || article.slug} component={Link} to={articleUrl(article.slug)} sx={{ display: 'block', py: 1.5, borderBottom: '1px solid #E8E8E8', textDecoration: 'none', color: 'inherit', '&:hover h3': { color: '#F2631F' } }}>
+    <Box sx={{ mt: 1.5 }}>{articles.slice(1, 7).map((article) => <Box key={article.id || article.slug} component={Link} to={articleUrl(article.slug)} sx={{ display: 'block', py: 1.5, borderBottom: '1px solid #E8E8E8', textDecoration: 'none', color: 'inherit', '&:hover h3': { color: '#F2631F' } }}>
       <Typography component="h3" className="ns-serif" sx={{ fontSize: 16, fontWeight: 700, lineHeight: 1.6 }}>{article.headline_bn || article.headline}</Typography>
       <Typography variant="caption" className="ns-sans" sx={{ color: '#667085' }}>{timeAgoBn(article.published_at || article.created_at)}</Typography>
     </Box>)}</Box>
@@ -143,7 +150,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
     if (append) setLoadingMore(true); else setLoading(true);
     setError(false);
     try {
-      const res = await fetchNewsList({ category, search, page: p });
+      const res = await fetchNewsList({ category, search, page: p, pageSize: LIST_PAGE_SIZE });
       setItems((prev) => (append ? [...prev, ...res.results] : res.results));
       setCount(res.count);
       setPage(p);
@@ -157,7 +164,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
   }, [category, search, loadPage, initialPage]);
 
   const title = search ? `অনুসন্ধান: “${search}”` : sectionName(category, cats);
-  const hasMore = (initialPage - 1) * 12 + items.length < count;
+  const hasMore = (initialPage - 1) * LIST_PAGE_SIZE + items.length < count;
   const canonicalParams = new URLSearchParams();
   if (initialPage > 1) canonicalParams.set('page', String(initialPage));
   if (category) canonicalParams.set('category', category);
@@ -198,7 +205,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
                         <AdSlot placement="leaderboard" slot={i === 1 ? adConfig.slot_inarticle_1 : adConfig.slot_multiplex} format="auto" minHeight={100} />
                       </Grid>
                     )}
-                    {i === 3 && (
+                    {(i === 3 || i === 11) && (
                       <Grid item xs={12}>
                         <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="In-Feed Medium Rectangle" />
                       </Grid>

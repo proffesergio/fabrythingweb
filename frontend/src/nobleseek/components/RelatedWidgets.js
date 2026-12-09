@@ -1,6 +1,8 @@
 import React, { useEffect, useState } from 'react';
 import { Box, Grid, Typography } from '@mui/material';
-import { fetchRelated } from '../api';
+import { fetchNewsList, fetchRelated } from '../api';
+import { useAdConfig } from '../ads/adsConfig';
+import AdSlotAdsterra from '../ads/AdSlotAdsterra';
 import { HorizontalCard, SecondaryCard, SectionHeader } from './NewsCards';
 
 export function RelatedNews({ slug }) {
@@ -18,6 +20,43 @@ export function RelatedNews({ slug }) {
           <Grid item xs={12} sm={6} md={3} key={a.id || a.slug}>
             <SecondaryCard article={a} />
           </Grid>
+        ))}
+      </Grid>
+    </Box>
+  );
+}
+
+// Extra editorial inventory below every article. Longer pages give the new
+// ad zones real content to sit against without changing the existing design.
+export function MoreLatestNews({ excludeSlug = '', limit = 8 }) {
+  const adConfig = useAdConfig();
+  const [items, setItems] = useState([]);
+  useEffect(() => {
+    let live = true;
+    fetchNewsList({ pageSize: Math.max(limit + 4, 12) })
+      .then(({ results }) => {
+        if (!live) return;
+        setItems((results || []).filter((article) => article.slug !== excludeSlug).slice(0, limit));
+      })
+      .catch(() => {});
+    return () => { live = false; };
+  }, [excludeSlug, limit]);
+  if (!items.length) return null;
+  return (
+    <Box component="section" aria-label="সর্বশেষ সংবাদ" sx={{ mt: 5 }}>
+      <SectionHeader title="সর্বশেষ সংবাদ" to="/nobleseek" actionLabel="সব খবর" />
+      <Grid container spacing={2.5}>
+        {items.map((article, index) => (
+          <React.Fragment key={article.id || article.slug}>
+            <Grid item xs={12} sm={6} md={3}>
+              <SecondaryCard article={article} utm="article-latest" />
+            </Grid>
+            {index === 3 && (
+              <Grid item xs={12}>
+                <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="More News Medium Rectangle" />
+              </Grid>
+            )}
+          </React.Fragment>
         ))}
       </Grid>
     </Box>

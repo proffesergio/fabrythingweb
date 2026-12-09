@@ -14,6 +14,17 @@ jest.mock('../ads/AdSlot', () => ({ placement }) => <aside aria-label={`ad ${pla
 
 const story = (id) => ({ id, slug: `report-${id}`, headline: `API report ${id}`, hero_image: `https://news.example/${id}.jpg`, hero_image_alt: `API photo ${id}` });
 const deferred = () => { let resolve; let reject; const promise = new Promise((yes, no) => { resolve = yes; reject = no; }); return { promise, resolve, reject }; };
+// MostRead mounts in the sidebar and always requests its own `pageSize: 5`
+// latest list, even when the page passes it items. Keep that request out of
+// the queue meant for the page-level fetches.
+function mockNewsList(...responses) {
+  const queue = responses.slice();
+  fetchNewsList.mockImplementation((args = {}) => {
+    if (args.pageSize === 5) return Promise.resolve({ results: [], count: 0 });
+    const next = queue.length ? queue.shift() : { results: [], count: 0 };
+    return Promise.resolve(typeof next === 'function' ? next() : next);
+  });
+}
 let navigate;
 function Harness() { navigate = useNavigate(); return <NobleSeekListPage />; }
 function mount(path = '/nobleseek') { return render(<MemoryRouter initialEntries={[path]}><Harness /></MemoryRouter>); }
@@ -63,7 +74,7 @@ test('the newspaper shows distinct lead, rail and latest stories and requests a 
   fetchNewsList.mockResolvedValue({ results: Array.from({ length: 24 }, (_, i) => story(i + 1)), count: 50 });
   mount();
   await screen.findByRole('heading', { level: 1, name: 'API report 1' });
-  expect(fetchNewsList).toHaveBeenCalledWith({ pageSize: 24 });
+  expect(fetchNewsList).toHaveBeenCalledWith({ pageSize: 36 });
   expect(screen.getByRole('heading', { name: 'API report 4' })).toBeInTheDocument();
   expect(screen.getByRole('heading', { name: 'API report 20' })).toBeInTheDocument();
   expect(screen.getAllByRole('heading', { name: 'API report 1' })).toHaveLength(1);
@@ -71,7 +82,7 @@ test('the newspaper shows distinct lead, rail and latest stories and requests a 
 });
 
 test('homepage request failure offers retry instead of claiming no published news', async () => {
-  fetchNewsList.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ results: [story(8)], count: 1 });
+  mockNewsList(() => Promise.reject(new Error('offline')), { results: [story(8)], count: 1 });
   mount();
   const alert = await screen.findByRole('alert');
   expect(screen.queryByRole('heading', { name: 'এখনো কোনো খবর প্রকাশ হয়নি' })).not.toBeInTheDocument();
@@ -80,7 +91,7 @@ test('homepage request failure offers retry instead of claiming no published new
 });
 
 test('homepage failure releases the pre-paint loader to show its retry state', async () => {
-  fetchNewsList.mockRejectedValueOnce(new Error('offline'));
+  mockNewsList(() => Promise.reject(new Error('offline')));
   mount();
   await screen.findByRole('alert');
   expect(completeStoreDocument).toHaveBeenCalled();
@@ -91,7 +102,7 @@ test.each([
   ['/nobleseek?search=old', '/nobleseek?search=new'],
 ])('late response from %s cannot replace %s', async (first, second) => {
   const old = deferred();
-  fetchNewsList.mockReturnValueOnce(old.promise).mockResolvedValueOnce({ results: [story(2)], count: 1 });
+  mockNewsList(old.promise, { results: [story(2)], count: 1 });
   mount(first);
   await act(async () => navigate(second));
   expect(await screen.findAllByRole('heading', { name: 'API report 2' })).toHaveLength(2);
@@ -102,7 +113,7 @@ test.each([
 
 test('pending pagination cannot append articles into another category', async () => {
   const more = deferred();
-  fetchNewsList.mockResolvedValueOnce({ results: [story(1)], count: 2 }).mockReturnValueOnce(more.promise).mockResolvedValueOnce({ results: [story(3)], count: 1 });
+  mockNewsList({ results: [story(1)], count: 2 }, more.promise, { results: [story(3)], count: 1 });
   mount('/nobleseek?category=sports');
   fireEvent.click(await screen.findByRole('button', { name: 'আরও খবর লোড করুন' }));
   await act(async () => navigate('/nobleseek?category=world'));
@@ -112,14 +123,14 @@ test('pending pagination cannot append articles into another category', async ()
 });
 
 test('failed pagination retries the same page and retains existing articles', async () => {
-  fetchNewsList.mockResolvedValueOnce({ results: [story(1)], count: 2 }).mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ results: [story(2)], count: 2 });
+  mockNewsList({ results: [story(1)], count: 2 }, () => Promise.reject(new Error('offline')), { results: [story(2)], count: 2 });
   mount('/nobleseek?search=');
   fireEvent.click(await screen.findByRole('button', { name: 'আরও খবর লোড করুন' }));
   const alert = await screen.findByRole('alert');
   expect(screen.getAllByRole('heading', { name: 'API report 1' })).toHaveLength(2);
   fireEvent.click(within(alert).getByRole('button', { name: 'আবার চেষ্টা করুন' }));
   await screen.findAllByRole('heading', { name: 'API report 2' });
-  expect(fetchNewsList.mock.calls.map(([args]) => args.page)).toEqual([1, 2, 2]);
+  expect(fetchNewsList.mock.calls.map(([args]) => args.page).filter((page) => page !== undefined)).toEqual([1, 2, 2]);
   expect(screen.queryByRole('button', { name: 'আরও খবর লোড করুন' })).not.toBeInTheDocument();
 });
 
@@ -132,7 +143,7 @@ test('category API failure retains catalog labels and an empty listing can retur
 });
 
 test('a failed first page reports failure and can be retried without an empty-news claim', async () => {
-  fetchNewsList.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce({ results: [story(8)], count: 1 });
+  mockNewsList(() => Promise.reject(new Error('offline')), { results: [story(8)], count: 1 });
   mount('/nobleseek?search=query');
   const alert = await screen.findByRole('alert');
   expect(screen.queryByRole('link', { name: 'প্রচ্ছদে ফিরুন' })).not.toBeInTheDocument();

@@ -7,7 +7,7 @@ import { formatNewsTime, formatViews, timeAgoBn } from '../bn';
 import NewsSeo from '../components/NewsSeo';
 import ShareBar, { FacebookComments } from '../components/ShareBar';
 import CommentsSection from '../components/CommentsSection';
-import { RelatedNews, SuggestedNews } from '../components/RelatedWidgets';
+import { MoreLatestNews, RelatedNews, SuggestedNews } from '../components/RelatedWidgets';
 import MostRead from '../components/MostRead';
 import AdSlot from '../ads/AdSlot';
 import AdSlotAdsterra from '../ads/AdSlotAdsterra';
@@ -169,6 +169,7 @@ export default function NobleSeekDetailPage() {
           <CommentsSection articleId={article.id} />
           <FacebookComments />
           <RelatedNews slug={article.slug} />
+          <MoreLatestNews excludeSlug={article.slug} />
         </Grid>
 
         <Grid item xs={12} md={4} lg={4}>
