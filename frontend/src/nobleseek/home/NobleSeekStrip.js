@@ -43,7 +43,7 @@ export default function NobleSeekStrip() {
           ))}
         </Grid>
       )}
-      <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} placement="leaderboard" label="News Homepage Leaderboard" />
+      <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} placement="leaderboard" placementKey="home_leaderboard" label="News Homepage Leaderboard" />
     </Container>
   );
 }

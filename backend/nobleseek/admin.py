@@ -5,6 +5,66 @@ from .models import (AdConfig, Article, Comment, FlatPage, NewsCategory,
                      TrendKeyword)
 
 
+@admin.register(AdConfig)
+class AdConfigAdmin(admin.ModelAdmin):
+    """The singleton is also editable from NobleSeek → বিজ্ঞাপন. Registering
+    it here means an operator who only has Django admin can still reach every
+    switch and slot id."""
+
+    fieldsets = (
+        ("Network switches", {
+            "fields": ("adsense_enabled", "adsterra_enabled", "hilltop_enabled",
+                       "adsterra_frame_url"),
+        }),
+        ("AdSense slots", {
+            "fields": ("adsense_client", "slot_top", "slot_inarticle_1",
+                       "slot_inarticle_2", "slot_sidebar", "slot_multiplex",
+                       "slot_shop_subtle"),
+        }),
+        ("Adsterra slots", {
+            "fields": ("slot_adsterra_160x300", "slot_adsterra_160x600",
+                       "slot_adsterra_300x250", "slot_adsterra_320x50",
+                       "slot_adsterra_468x60", "slot_adsterra_728x90",
+                       "slot_adsterra_native", "slot_adsterra_popunder"),
+        }),
+        ("HilltopAds formats", {
+            "fields": ("hilltop_multibanner_enabled", "hilltop_multibanner_url",
+                       "hilltop_inpage_enabled", "hilltop_inpage_url",
+                       "hilltop_inpage_delay_ms",
+                       "hilltop_video_enabled", "hilltop_video_url",
+                       "hilltop_video_delay_ms",
+                       "hilltop_popup_enabled", "hilltop_popup_url",
+                       "hilltop_popup_frequency", "hilltop_include_blog"),
+        }),
+        ("Placement switches — home", {
+            "fields": ("placement_home_leaderboard", "placement_home_infeed",
+                       "placement_home_sidebar", "placement_home_promo"),
+        }),
+        ("Placement switches — section/listing", {
+            "fields": ("placement_list_leaderboard", "placement_list_infeed",
+                       "placement_list_sidebar", "placement_list_promo",
+                       "placement_list_multiplex"),
+        }),
+        ("Placement switches — article", {
+            "fields": ("placement_article_top", "placement_article_inarticle",
+                       "placement_article_sidebar", "placement_article_multiplex",
+                       "placement_article_related"),
+        }),
+        ("Density / legacy switches", {
+            "fields": ("mobile_sidebar_enabled", "auto_ads_low_sitewide",
+                       "news_detail_max_ads", "shop_ads_enabled",
+                       "anchor_on_news_only", "updated_at"),
+        }),
+    )
+    readonly_fields = ("updated_at",)
+
+    def has_add_permission(self, request):
+        return not AdConfig.objects.exists()
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
 @admin.register(NewsCategory)
 class NewsCategoryAdmin(admin.ModelAdmin):
     list_display = ("name", "slug", "display_order", "is_active")

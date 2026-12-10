@@ -21,6 +21,16 @@ test('never shows reserved ads on storefront pages', () => {
   at('/product/test');
   expect(screen.queryByRole('complementary')).toBeNull();
 });
+
+test('hides the slot when AdSense or its placement is switched off', () => {
+  useAdConfig.mockReturnValue({ adsense_enabled: false });
+  at('/nobleseek');
+  expect(screen.queryByRole('complementary')).toBeNull();
+
+  useAdConfig.mockReturnValue({ placement_article_top: false });
+  at('/nobleseek', { placementKey: 'article_top' });
+  expect(screen.queryByRole('complementary')).toBeNull();
+});
 test('blog permits a leaderboard up to 970 pixels wide', () => {
   at('/blog/article', { placement: 'leaderboard' });
   expect(screen.getByRole('complementary')).toHaveStyle({ maxWidth: '970px' });

@@ -1,18 +1,26 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { useLocation } from 'react-router-dom';
-import { loadAdSense, shouldSuppressAds, useAdConfig } from './adsConfig';
+import {
+  loadAdSense, networkEnabled, placementEnabled, shouldSuppressAds, useAdConfig,
+} from './adsConfig';
 
 // Policy-safe lazy ad unit. Renders <ins class="adsbygoogle"> only when
 // visible (IntersectionObserver), pushes once, never re-pushes. Hides
-// itself on no-ad routes and when slot id is missing (so local dev with
-// no AdSense IDs shows a subtle placeholder instead of breaking layout).
-export default function AdSlot({ slot, format = 'auto', layout, style, label = 'Advertisement', minHeight = 90, placement }) {
+// itself on no-ad routes, when AdSense is switched off, when its placement
+// switch is off, and when the slot id is missing (so local dev with no
+// AdSense IDs shows a subtle placeholder instead of breaking layout).
+export default function AdSlot({
+  slot, format = 'auto', layout, style, label = 'Advertisement',
+  minHeight = 90, placement, placementKey,
+}) {
   const ref = useRef(null);
   const [visible, setVisible] = useState(false);
   const [pushed, setPushed] = useState(false);
   const location = useLocation();
   const adConfig = useAdConfig();
   const client = adConfig.adsense_client || process.env.REACT_APP_ADSENSE_CLIENT || '';
+  const enabled = networkEnabled(adConfig, 'adsense')
+    && placementEnabled(adConfig, placementKey);
 
   useEffect(() => {
     const el = ref.current;
@@ -26,7 +34,7 @@ export default function AdSlot({ slot, format = 'auto', layout, style, label = '
   }, [slot, client, placement]);
 
   useEffect(() => {
-    if (!visible || pushed || !slot || shouldSuppressAds(location.pathname)) return;
+    if (!enabled || !visible || pushed || !slot || shouldSuppressAds(location.pathname)) return;
     let cancelled = false;
     loadAdSense(client).then((ok) => {
       if (!ok || cancelled) return;
@@ -36,9 +44,9 @@ export default function AdSlot({ slot, format = 'auto', layout, style, label = '
       } catch { /* AdSense throws when slot misconfigured — keep page alive */ }
     });
     return () => { cancelled = true; };
-  }, [visible, pushed, slot, client, location.pathname]);
+  }, [enabled, visible, pushed, slot, client, location.pathname]);
 
-  if (shouldSuppressAds(location.pathname)) return null;
+  if (!enabled || shouldSuppressAds(location.pathname)) return null;
   const reservedStyle = {
     margin: '24px auto', textAlign: 'center', minHeight,
     width: '100%', maxWidth: placement === 'sidebar' ? 300 : placement === 'leaderboard' ? 970 : undefined,

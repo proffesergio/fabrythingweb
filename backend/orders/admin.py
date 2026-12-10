@@ -19,8 +19,10 @@ class OrderStatusLogInline(admin.TabularInline):
 
 @admin.register(Order)
 class OrderAdmin(admin.ModelAdmin):
-    list_display = ("order_number", "customer", "status", "total_amount", "contact_phone", "created_at")
+    list_display = ("order_number", "customer", "status", "total_amount",
+                    "contact_phone", "contact_email", "created_at")
     list_filter = ("status", "payment_method", "created_at")
-    search_fields = ("order_number", "contact_phone", "contact_name", "customer__username")
+    search_fields = ("order_number", "contact_phone", "contact_name",
+                     "contact_email", "customer__username")
     readonly_fields = ("order_number", "subtotal", "shipping_amount", "total_amount", "stock_restored", "created_at", "updated_at")
     inlines = [OrderItemInline, OrderStatusLogInline]

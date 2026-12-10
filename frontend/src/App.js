@@ -88,6 +88,7 @@ const CustomPrintingPage = lazy(() => import('./storefront/pages/CustomPrintingP
 const AboutPage = lazy(() => import('./storefront/pages/AboutPage'));
 const PrintRequestDetail = lazy(() => import('./storefront/pages/PrintRequestDetail'));
 const DealsPage = lazy(() => import('./storefront/pages/DealsPage'));
+const AmazonAssociatePage = lazy(() => import('./storefront/pages/AmazonAssociatePage'));
 const LegalPage = lazy(() => import('./storefront/pages/legal/LegalPage'));
 const VendorRestaurant = lazy(() => import('./vendor/VendorRestaurant'));
 const VendorMenu = lazy(() => import('./vendor/VendorMenu'));
@@ -199,6 +200,7 @@ function App() {
           {path:"account/orders",element:<ProtectedRoute element={<CustomerAccount/>}/>},
           {path:"custom-printing",element:<CustomPrintingPage/>},
           {path:"deals",element:<DealsPage/>},
+          {path:"amazon",element:<AmazonAssociatePage/>},
           // Public, login-free URLs — both app stores require a reachable
           // privacy policy link, and it must not sit behind auth.
           {path:"contact",element:<LegalPage doc={CONTACT}/>},

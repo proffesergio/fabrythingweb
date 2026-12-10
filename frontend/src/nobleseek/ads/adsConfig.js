@@ -5,16 +5,37 @@ import config from '../../utils/config';
 let cached = null;
 let inflight = null;
 
+export const AD_CONFIG_EVENT = 'ns-adconfig';
+
+function storedConfig() {
+  try { return JSON.parse(localStorage.getItem('ns_adconfig') || 'null'); } catch { return null; }
+}
+
+function publish(configData) {
+  cached = configData;
+  try { localStorage.setItem('ns_adconfig', JSON.stringify(configData)); } catch { /* private mode */ }
+  if (typeof window !== 'undefined') {
+    window.dispatchEvent(new CustomEvent(AD_CONFIG_EVENT, { detail: configData }));
+  }
+}
+
 // Public ad density flags + slot ids. Cached in-memory + localStorage so
-// news detail renders instantly even on cold backend.
+// news detail renders instantly even on cold backend. `__ready` lets formats
+// with irreversible side effects (Hilltop popup/overlays) wait for the admin
+// switches instead of firing before the config request returns.
 export function useAdConfig() {
   const [adConfig, setAdConfig] = useState(() => {
-    try { return JSON.parse(localStorage.getItem('ns_adconfig') || 'null'); } catch { return null; }
+    const stored = storedConfig();
+    return stored ? { ...stored, __ready: true } : { __ready: false };
   });
   useEffect(() => {
     let live = true;
+    const apply = (data) => {
+      if (!data) return;
+      if (live) setAdConfig({ ...data, __ready: true });
+    };
     async function load() {
-      if (cached) { if (live) setAdConfig(cached); return; }
+      if (cached) { apply(cached); return; }
       if (!inflight) {
         inflight = axios.get(`${config.API_URL}store/nobleseek/ad-config/`)
           .then(r => r?.data?.data || r?.data)
@@ -26,14 +47,35 @@ export function useAdConfig() {
       if (data) {
         cached = data;
         try { localStorage.setItem('ns_adconfig', JSON.stringify(data)); } catch {}
-        if (live) setAdConfig(data);
+        apply(data);
+      } else if (live) {
+        // Backend asleep: fail open with built-in defaults rather than
+        // withholding every ad from a first-time reader.
+        setAdConfig(previous => ({ ...previous, __ready: true }));
       }
     }
+    const onUpdate = (event) => apply(event?.detail);
+    window.addEventListener(AD_CONFIG_EVENT, onUpdate);
     load();
-    return () => { live = false; };
+    return () => {
+      live = false;
+      window.removeEventListener(AD_CONFIG_EVENT, onUpdate);
+    };
   }, []);
-  return adConfig || {};
+  return adConfig || { __ready: false };
 }
+
+export function networkEnabled(adConfig, network) {
+  return adConfig?.[`${network}_enabled`] !== false;
+}
+
+// Placement switches are keyed placement_<id>. A missing value (old cached
+// payload or a brand-new field) means "keep the pre-admin behaviour".
+export function placementEnabled(adConfig, placementKey) {
+  return !placementKey || adConfig?.[`placement_${placementKey}`] !== false;
+}
+
+export { publish as publishAdConfig };
 
 // Advertising is allowed only on the two editorial surfaces.
 export function shouldSuppressAds(pathname = '') {

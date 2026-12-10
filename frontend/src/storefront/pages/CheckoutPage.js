@@ -18,6 +18,7 @@ import useApi from '../../hooks/APIHandler';
 import { taka } from '../format';
 import { trackBeginCheckout, trackPurchase } from '../../utils/analytics';
 import { estimateShipping, INSIDE_DHAKA, OUTSIDE_DHAKA } from '../shipping';
+import GoogleCustomerReviewsOptIn from '../components/GoogleCustomerReviewsOptIn';
 
 const STEPS = ['Delivery Details', 'Review & Confirm', 'Done'];
 
@@ -50,6 +51,7 @@ export default function CheckoutPage() {
     const [selectedAddress, setSelectedAddress] = useState('');
     const [contactName, setContactName] = useState('');
     const [contactPhone, setContactPhone] = useState('');
+    const [contactEmail, setContactEmail] = useState('');
     const [notes, setNotes] = useState('');
     const [website, setWebsite] = useState(''); // honeypot — must stay empty
     const [addAddressOpen, setAddAddressOpen] = useState(false);
@@ -107,6 +109,7 @@ export default function CheckoutPage() {
         if (prof) {
             setContactName(`${prof.first_name || ''} ${prof.last_name || ''}`.trim() || prof.username || '');
             setContactPhone(prof.phone || '');
+            if (prof.email) setContactEmail(prof.email);
         }
         if (addrRes?.data?.data) {
             setAddresses(addrRes.data.data);
@@ -133,14 +136,15 @@ export default function CheckoutPage() {
     };
 
     const phoneOk = contactPhone.replace(/\D/g, '').length >= 6;
+    const emailOk = /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contactEmail.trim());
     const canProceedFromDelivery = authed
-        ? (selectedAddress && deliveryZone && contactName.trim() && phoneOk)
-        : (guestAddress.address.trim() && guestAddress.city.trim() && deliveryZone && contactName.trim() && phoneOk);
+        ? (selectedAddress && deliveryZone && contactName.trim() && phoneOk && emailOk)
+        : (guestAddress.address.trim() && guestAddress.city.trim() && deliveryZone && contactName.trim() && phoneOk && emailOk);
 
     const handleNext = () => {
         setError('');
         if (activeStep === 0 && !canProceedFromDelivery) {
-            setError('Please fill in a delivery address and a valid name and phone number.');
+            setError('Please fill in a delivery address, a valid name, phone number and email address.');
             return;
         }
         setActiveStep((s) => s + 1);
@@ -153,6 +157,7 @@ export default function CheckoutPage() {
         const orderData = {
             contact_name: contactName.trim(),
             contact_phone: contactPhone.trim(),
+            contact_email: contactEmail.trim(),
             notes,
             website, // honeypot
             delivery_zone: deliveryZone,
@@ -227,6 +232,10 @@ export default function CheckoutPage() {
                         )}
                         <Button variant="outlined" onClick={() => navigate('/shop')}>Continue Shopping</Button>
                     </Box>
+                    {/* Google Customer Reviews opt-in. Renders nothing until
+                        gapi loads; only mounts when the backend returned an
+                        email + estimated delivery date for this order. */}
+                    <GoogleCustomerReviewsOptIn order={orderPlaced} />
                 </motion.div>
             </Container>
         );
@@ -379,6 +388,15 @@ export default function CheckoutPage() {
                                                 fullWidth required label="Phone Number" placeholder="01XXXXXXXXX"
                                                 value={contactPhone} onChange={(e) => setContactPhone(e.target.value)}
                                                 helperText="The delivery partner will call this number."
+                                            />
+                                        </Grid>
+                                        <Grid item xs={12}>
+                                            <TextField
+                                                fullWidth required type="email" label="Email Address"
+                                                autoComplete="email"
+                                                value={contactEmail} onChange={(e) => setContactEmail(e.target.value)}
+                                                error={Boolean(contactEmail) && !emailOk}
+                                                helperText="Order confirmation and a short delivery review request will be sent here."
                                             />
                                         </Grid>
                                     </Grid>

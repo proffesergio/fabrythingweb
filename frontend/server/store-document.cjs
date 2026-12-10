@@ -142,12 +142,12 @@ function composeDocument(shell, document) {
   // News stays readable while its data-dependent React route loads. Both
   // readers and crawlers receive the article, never a bot-specific document.
   if (document.includes('data-news-document')) {
-    return '<!doctype html><html lang="bn"><head>' + head + newsStartupStyle +
+    return '<!DOCTYPE HTML><html lang="bn"><head>' + head + newsStartupStyle +
       '<script id="store-document-startup">(' + startStoreDocument.toString() + ')(12000);</script>' +
       extras.replace(/<meta\b[^>]*name=["']google-adsense-account["'][^>]*>/gi, '') +
       '</head><body style="margin:0">' + newsStartupBody + body + '</body></html>';
   }
-  return '<!doctype html><html lang="en"><head>' + head + startupStyle +
+  return '<!DOCTYPE HTML><html lang="en"><head>' + head + startupStyle +
     '<script id="store-document-startup">(' + startStoreDocument.toString() + ')();</script>' +
     extras + '</head><body style="margin:0">' + startupBody + body + '</body></html>';
 }

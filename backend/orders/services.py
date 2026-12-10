@@ -5,9 +5,11 @@ The checkout path lives here (not in a view) so it can be reused and unit
 tested. It is the single place where inventory is reserved, and it is the
 critical section for preventing oversell under concurrency.
 """
+from datetime import timedelta
 from decimal import Decimal
 
 from django.db import transaction
+from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from catalog.models import ProductVariant
@@ -20,6 +22,20 @@ from .models import Order, OrderItem, OrderStatusLog
 # for the exact body text/params. Numbered params: order number, customer
 # name, customer phone, item count, total (with currency).
 STORE_ORDER_ADMIN_TEMPLATE = "store_new_order_admin"
+
+# Conservative customer-facing estimate used by the Google Customer Reviews
+# opt-in (which requires YYYY-MM-DD within 30 days). These are deliberately
+# separate from the shipping *fee* rules: a COD parcel can take longer than
+# the checkout fee tier implies.
+INSIDE_DHAKA_DELIVERY_DAYS = 3
+OUTSIDE_DHAKA_DELIVERY_DAYS = 5
+
+
+def estimated_delivery_date(delivery_zone, start=None):
+    """Return the date Google Customer Reviews should ask about delivery."""
+    days = (INSIDE_DHAKA_DELIVERY_DAYS if delivery_zone == INSIDE_DHAKA
+            else OUTSIDE_DHAKA_DELIVERY_DAYS)
+    return (start or timezone.localdate()) + timedelta(days=days)
 
 DHAKA_NAMES = frozenset({"dhaka", "ঢাকা"})
 DHAKA_CITY_NAMES = DHAKA_NAMES | {"dhaka city", "ঢাকা শহর"}
@@ -55,7 +71,8 @@ class OutOfStock(ValidationError):
 
 @transaction.atomic
 def place_cod_order(*, customer, items, contact_name, contact_phone,
-                    shipping_address, notes="", client_ip=None, delivery_zone=None):
+                    shipping_address, notes="", client_ip=None,
+                    delivery_zone=None, contact_email=""):
     """
     Create a Cash-on-Delivery order.
 
@@ -162,6 +179,7 @@ def place_cod_order(*, customer, items, contact_name, contact_phone,
         currency=config.currency,
         contact_name=contact_name,
         contact_phone=contact_phone,
+        contact_email=(contact_email or "").strip(),
         shipping_address=shipping_address,
         notes=notes or "",
         client_ip=client_ip,

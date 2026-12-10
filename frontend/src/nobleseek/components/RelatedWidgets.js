@@ -53,7 +53,7 @@ export function MoreLatestNews({ excludeSlug = '', limit = 8 }) {
             </Grid>
             {index === 3 && (
               <Grid item xs={12}>
-                <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="More News Medium Rectangle" />
+                <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="article_related" label="More News Medium Rectangle" />
               </Grid>
             )}
           </React.Fragment>

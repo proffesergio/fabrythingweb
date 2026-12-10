@@ -3,7 +3,12 @@ const path = require('node:path');
 
 function packageStoreShell(buildDirectory, moduleDirectory) {
   const index = path.join(buildDirectory, 'index.html');
-  const shell = fs.readFileSync(index, 'utf8');
+  // CRA's html-webpack-plugin lowercases the doctype during build. Google
+  // Customer Reviews requires <!DOCTYPE HTML> at the top of every page we
+  // serve, and Vercel serves the packaged shell for SPA routes, so normalize
+  // it here (the single source both app-shell.html and the function use).
+  const shell = fs.readFileSync(index, 'utf8')
+    .replace(/^<!doctype html>/i, '<!DOCTYPE HTML>');
   if (!shell.includes('/static/js/')) throw new Error('Built application assets are missing');
   fs.mkdirSync(moduleDirectory, {recursive: true});
   // A literal require is traced into the function, independently of runtime cwd.

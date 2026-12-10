@@ -26,6 +26,8 @@ import PushManager from './tabs/PushManager';
 import PollsManager from './tabs/PollsManager';
 import ShareMenu from './ShareMenu';
 import PublishingOperations from './PublishingOperations';
+import AdsManager from './tabs/AdsManager';
+import { publishAdConfig } from '../../nobleseek/ads/adsConfig';
 
 // Last-good snapshot so the desk stays usable while the backend sleeps:
 // categories render instantly from cache, then refresh in background.
@@ -417,7 +419,16 @@ export default function ManageNobleSeek() {
     setSavingAds(true);
     const r = await callApi({ url: 'store/nobleseek/admin/ad-config/', method: 'PUT', body: adCfg });
     setSavingAds(false);
-    if (r?.status === 200) toast.success('বিজ্ঞাপন সেটিংস live হয়েছে');
+    if (r?.status === 200) {
+      const saved = r.data?.data || adCfg;
+      setAdCfg(saved);
+      // Push the new switches into the same tab's cached hook immediately;
+      // other tabs pick them up on their next /ad-config/ read.
+      publishAdConfig(saved);
+      toast.success('বিজ্ঞাপন সেটিংস সেভ হয়েছে — নতুন পেজ ভিউতে কার্যকর');
+    } else {
+      toast.error('বিজ্ঞাপন সেটিংস সেভ করা যায়নি');
+    }
   };
 
   const words = wordCount(form.body_html);
@@ -677,23 +688,12 @@ export default function ManageNobleSeek() {
       )}
 
       {tab === 9 && (
-        <Paper sx={{ p: 2, maxWidth: 720 }}>
-          <Typography variant="h6" fontWeight={800} gutterBottom>বিজ্ঞাপন (Ad Spaces)</Typography>
-          <Alert severity="warning" sx={{ mb: 2 }}>সংবাদ পাতায় ৫টি ম্যানুয়াল স্লট = সর্বোচ্চ আয়। ID নিন: AdSense → Ads → New ad unit।</Alert>
-          <Grid container spacing={2}>
-            {[['adsense_client', 'AdSense client (ca-pub-…)'], ['slot_top', 'Top leaderboard'], ['slot_inarticle_1', 'In-article 1'], ['slot_inarticle_2', 'In-article 2'], ['slot_sidebar', 'Sidebar sticky'], ['slot_multiplex', 'Multiplex'], ['slot_shop_subtle', 'Portal subtle (ঐচ্ছিক)']].map(([k, label]) => (
-              <Grid item xs={12} sm={6} key={k}>
-                <TextField fullWidth size="small" label={label} value={adCfg[k] || ''} onChange={(e) => setAdCfg({ ...adCfg, [k]: e.target.value })} />
-              </Grid>
-            ))}
-          </Grid>
-          <Stack sx={{ mt: 2 }} spacing={1}>
-            <FormControlLabel control={<Switch checked={!!adCfg.shop_ads_enabled} onChange={(e) => setAdCfg({ ...adCfg, shop_ads_enabled: e.target.checked })} />} label="Shop ads (বন্ধ রাখুন)" />
-            <FormControlLabel control={<Switch checked={!!adCfg.news_detail_max_ads} onChange={(e) => setAdCfg({ ...adCfg, news_detail_max_ads: e.target.checked })} />} label="News max ads (চালু)" />
-            <FormControlLabel control={<Switch checked={!!adCfg.anchor_on_news_only} onChange={(e) => setAdCfg({ ...adCfg, anchor_on_news_only: e.target.checked })} />} label="Anchor শুধু নিউজে (চালু)" />
-          </Stack>
-          <Button variant="contained" sx={{ mt: 2 }} disabled={savingAds} onClick={saveAds}>{savingAds ? 'সংরক্ষণ…' : 'সংরক্ষণ করুন'}</Button>
-        </Paper>
+        <AdsManager
+          adCfg={adCfg}
+          setAdCfg={setAdCfg}
+          onSave={saveAds}
+          saving={savingAds}
+        />
       )}
 
       {tab === 10 && <PublishingOperations onEditArticle={openAuditArticle} onShowArticles={(content_type) => drillArticles({ content_type })} />}

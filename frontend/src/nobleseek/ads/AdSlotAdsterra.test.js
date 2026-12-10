@@ -2,6 +2,12 @@ import React from 'react';
 import { act, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import AdSlotAdsterra from './AdSlotAdsterra';
+import { useAdConfig } from './adsConfig';
+
+jest.mock('./adsConfig', () => ({
+  ...jest.requireActual('./adsConfig'),
+  useAdConfig: jest.fn(),
+}));
 
 const KEY = 'e639f47accf63dd3b14aa9a2a8a031a3';
 const MOBILE_KEY = '1ed617b57226cc19541c9a99c7ef127f';
@@ -23,6 +29,7 @@ function sendAdMessage(type, size, origin = WRAPPER_ORIGIN) {
 
 const at = (path, props = {}) => render(<MemoryRouter initialEntries={[path]}><AdSlotAdsterra {...props} /></MemoryRouter>);
 
+beforeEach(() => { useAdConfig.mockReturnValue({}); });
 afterEach(() => { delete window.matchMedia; });
 
 test('embeds the cross-origin wrapper for a configured key', () => {
@@ -65,6 +72,29 @@ test('hides the sidebar unit on mobile', () => {
   setMobile(true);
   at('/nobleseek', { slotId: KEY, size: '160x600', placement: 'sidebar' });
   expect(screen.queryByRole('complementary')).toBeNull();
+});
+
+test('obeys the Adsterra master switch and placement switch', () => {
+  setMobile(false);
+  useAdConfig.mockReturnValue({ adsterra_enabled: false });
+  at('/nobleseek', { slotId: KEY, size: '728x90', placement: 'leaderboard' });
+  expect(screen.queryByRole('complementary')).toBeNull();
+
+  useAdConfig.mockReturnValue({ placement_article_top: false });
+  at('/nobleseek', {
+    slotId: KEY, size: '728x90', placement: 'leaderboard',
+    placementKey: 'article_top', label: 'Article Top Leaderboard',
+  });
+  expect(screen.queryByRole('complementary')).toBeNull();
+});
+
+test('uses an admin override for the wrapper URL', () => {
+  setMobile(false);
+  const override = 'https://ads.example.test/wrapper/';
+  useAdConfig.mockReturnValue({ adsterra_frame_url: override });
+  at('/nobleseek', { slotId: KEY, size: '728x90', placement: 'leaderboard' });
+  expect(screen.getByTitle(/advertisement/i).getAttribute('src'))
+    .toBe(`${override}?key=${KEY}&size=728x90`);
 });
 
 test('renders nothing when no key is configured', () => {

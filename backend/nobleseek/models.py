@@ -222,13 +222,56 @@ class PublishingSettings(models.Model):
         return cls.objects.select_for_update().get(pk=1)
 
 
-class AdConfig(models.Model):
-    """Singleton (pk=1) controlling AdSense + Adsterra density. Frontend reads it via
-    public /api/store/nobleseek/ad-config/ and <AdSlot/> hides itself when
-    disabled — so you can kill shop ads without redeploy."""
+HILLTOP_POPUP_URL = (
+    "https://motionless-bus.com/b.3/V_0/Ph3epnvIbIm/VBJ/ZnDL0z3nNhz/"
+    "Aj4ZNZTqQf1tLqTScR3/MTD/g_1RNODukg"
+)
+HILLTOP_MULTIBANNER_URL = (
+    "https://quarrelsomebitter.com/bGX.V/srdCGJlY0/YFWmc_/teImS9nuCZeU/"
+    "llkHPnTSc/3rMaDFgW1ANsT/MDt/NfzWcpwFO/DAU/1CNgwt"
+)
+HILLTOP_INPAGE_URL = (
+    "https://quarrelsomebitter.com/b/X.V/sHd/GClu0oYNWpc-/resmf9pujZfUdl/"
+    "kSPYTpcs3GMyD/gn1eNBjXkotBNNzacWwLOyDQUo3tMpws"
+)
+HILLTOP_VIDEO_URL = (
+    "https://quarrelsomebitter.com/btXvV.s/dUGDlT0mYtWpca/XemmB9ouyZ/Uyl/"
+    "kzP/T-cJ3eM/D/gp1OOMDUUbtRNnzccCwZOWDSUE4pONQs"
+)
 
+
+class AdConfig(models.Model):
+    """Singleton (pk=1) controlling every ad network and placement.
+
+    Frontend reads it via public /api/store/nobleseek/ad-config/. Every switch
+    defaults to the pre-admin behaviour, so an empty/legacy row never hides an
+    ad that used to run. The admin API is partial-update, which means a new
+    field can be shipped without sending the whole object.
+    """
+
+    # ── Network master switches ──
+    adsense_enabled = models.BooleanField(
+        default=True, help_text="Master switch for every AdSense slot.")
+    adsterra_enabled = models.BooleanField(
+        default=True, help_text="Master switch for every Adsterra iframe slot.")
+    hilltop_enabled = models.BooleanField(
+        default=True, help_text="Master switch for all HilltopAds formats.")
+    adsterra_frame_url = models.CharField(
+        max_length=300, blank=True, default="",
+        help_text="Optional override for the Adsterra wrapper endpoint. Leave blank to use the bundled API URL.")
+
+    # ── AdSense ──
     adsense_client = models.CharField(max_length=64, blank=True, default="",
                                       help_text="ca-pub-XXXXXXXXXXXXXXXX")
+    # Manual slot ids created in AdSense > Ads > By site > New ad unit.
+    slot_top = models.CharField(max_length=32, blank=True, default="")
+    slot_inarticle_1 = models.CharField(max_length=32, blank=True, default="")
+    slot_inarticle_2 = models.CharField(max_length=32, blank=True, default="")
+    slot_sidebar = models.CharField(max_length=32, blank=True, default="")
+    slot_multiplex = models.CharField(max_length=32, blank=True, default="")
+    slot_shop_subtle = models.CharField(max_length=32, blank=True, default="")
+
+    # ── Adsterra ──
     # Adsterra slot ids (from Adsterra dashboard > Monetize > Ad units).
     slot_adsterra_160x300 = models.CharField(max_length=32, blank=True, default="")
     slot_adsterra_160x600 = models.CharField(max_length=32, blank=True, default="")
@@ -238,14 +281,51 @@ class AdConfig(models.Model):
     slot_adsterra_728x90 = models.CharField(max_length=32, blank=True, default="")
     slot_adsterra_native = models.CharField(max_length=32, blank=True, default="")
     slot_adsterra_popunder = models.CharField(max_length=32, blank=True, default="")
-    # Manual slot ids created in AdSense > Ads > By site > New ad unit.
-    slot_top = models.CharField(max_length=32, blank=True, default="")
-    slot_inarticle_1 = models.CharField(max_length=32, blank=True, default="")
-    slot_inarticle_2 = models.CharField(max_length=32, blank=True, default="")
-    slot_sidebar = models.CharField(max_length=32, blank=True, default="")
-    slot_multiplex = models.CharField(max_length=32, blank=True, default="")
-    slot_shop_subtle = models.CharField(max_length=32, blank=True, default="")
-    # Density switches
+
+    # ── HilltopAds formats ──
+    hilltop_multibanner_enabled = models.BooleanField(default=True)
+    hilltop_multibanner_url = models.URLField(
+        max_length=500, blank=True, default=HILLTOP_MULTIBANNER_URL)
+    hilltop_inpage_enabled = models.BooleanField(default=True)
+    hilltop_inpage_url = models.URLField(
+        max_length=500, blank=True, default=HILLTOP_INPAGE_URL)
+    hilltop_inpage_delay_ms = models.PositiveIntegerField(
+        default=9000, help_text="Milliseconds after page load before the in-page push script runs.")
+    hilltop_video_enabled = models.BooleanField(default=True)
+    hilltop_video_url = models.URLField(
+        max_length=500, blank=True, default=HILLTOP_VIDEO_URL)
+    hilltop_video_delay_ms = models.PositiveIntegerField(
+        default=2500, help_text="Milliseconds after page load before the video slider script runs.")
+    hilltop_popup_enabled = models.BooleanField(default=True)
+    hilltop_popup_url = models.URLField(
+        max_length=500, blank=True, default=HILLTOP_POPUP_URL)
+    hilltop_popup_frequency = models.CharField(
+        max_length=16, default="session",
+        choices=[("session", "Once per browser session"),
+                 ("day", "Once per calendar day"),
+                 ("always", "Every page load")])
+    hilltop_include_blog = models.BooleanField(
+        default=False, help_text="Also run HilltopAds on /blog editorial pages (off = /nobleseek only).")
+
+    # ── Placement switches (network-neutral) ──
+    placement_home_leaderboard = models.BooleanField(default=True)
+    placement_home_infeed = models.BooleanField(default=True)
+    placement_home_sidebar = models.BooleanField(default=True)
+    placement_home_promo = models.BooleanField(default=True)
+    placement_list_leaderboard = models.BooleanField(default=True)
+    placement_list_infeed = models.BooleanField(default=True)
+    placement_list_sidebar = models.BooleanField(default=True)
+    placement_list_promo = models.BooleanField(default=True)
+    placement_list_multiplex = models.BooleanField(default=True)
+    placement_article_top = models.BooleanField(default=True)
+    placement_article_inarticle = models.BooleanField(default=True)
+    placement_article_sidebar = models.BooleanField(default=True)
+    placement_article_multiplex = models.BooleanField(default=True)
+    placement_article_related = models.BooleanField(default=True)
+
+    # ── Density switches ──
+    mobile_sidebar_enabled = models.BooleanField(
+        default=False, help_text="Show sidebar ads on phones too (off keeps the existing mobile layout).")
     auto_ads_low_sitewide = models.BooleanField(default=True)
     news_detail_max_ads = models.BooleanField(default=True)
     shop_ads_enabled = models.BooleanField(default=False,

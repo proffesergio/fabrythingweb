@@ -128,6 +128,7 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
         '/': ['Fabrything — Shop Online in Bangladesh', 'Shop fashion, electronics and everyday essentials online in Bangladesh. Explore Fabrything products and order with Cash on Delivery.'],
         '/shop': ['Shop Products — Fabrything', 'Browse fashion, electronics and everyday essentials at Fabrything. Compare products and shop online in Bangladesh.'],
         '/deals': ['Product Deals — Fabrything', 'Explore current product deals and partner offers at Fabrything.'],
+        '/amazon': ['Amazon Picks — Fabrything', 'Hand-picked Amazon products and affiliate links from Fabrything.'],
         '/about': ['About Fabrything', 'Learn about Fabrything, an online marketplace for everyday shopping in Bangladesh.'],
         '/custom-printing': ['Custom Printing — Fabrything', 'Explore custom printing services and request a quote from Fabrything.'],
         '/privacy': ['Privacy Policy — Fabrything', 'Read how Fabrything collects, uses and protects your information.'],
@@ -385,6 +386,16 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
                                         </Box>
                                         <Box
                                             component={Link}
+                                            to="/amazon"
+                                            sx={{
+                                                fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none',
+                                                color: 'text.primary', '&:hover': { color: 'secondary.main' },
+                                            }}
+                                        >
+                                            Amazon Picks
+                                        </Box>
+                                        <Box
+                                            component={Link}
                                             to="/custom-printing"
                                             sx={{
                                                 fontSize: '0.85rem', fontWeight: 700, textDecoration: 'none',
@@ -422,6 +433,10 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
                             <Box component={Link} to="/deals" onClick={() => setMobileMenuOpen(false)}
                                 sx={{ display: 'block', px: 2, py: 1.5, textDecoration: 'none', color: 'text.primary', fontWeight: 600 }}>
                                 Deals
+                            </Box>
+                            <Box component={Link} to="/amazon" onClick={() => setMobileMenuOpen(false)}
+                                sx={{ display: 'block', px: 2, py: 1.5, textDecoration: 'none', color: 'text.primary', fontWeight: 600 }}>
+                                Amazon Picks
                             </Box>
                             <Box component={Link} to="/custom-printing" onClick={() => setMobileMenuOpen(false)}
                                 sx={{ display: 'block', px: 2, py: 1.5, textDecoration: 'none', color: 'text.primary', fontWeight: 600 }}>
@@ -535,6 +550,7 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
                                         { label: 'NobleSeek', to: 'https://nobleseek.fabrything.com' },
                                         { label: 'Custom Printing', to: '/custom-printing' },
                                         { label: 'Deals', to: '/deals' },
+                                        { label: 'Amazon Picks', to: '/amazon' },
                                         { label: 'Order Food', to: '/food' },
                                         { label: 'Become a Partner', to: '/food/partner' },
                                     ].map(item => (

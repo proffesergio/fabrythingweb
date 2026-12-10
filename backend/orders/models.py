@@ -58,6 +58,9 @@ class Order(models.Model):
     # COD delivery contact — captured at checkout, not read from the profile.
     contact_name = models.CharField(max_length=120)
     contact_phone = models.CharField(max_length=20)
+    # Optional receipt/Google Customer Reviews address. Guests may leave it
+    # blank; the survey snippet only renders when this is present.
+    contact_email = models.EmailField(blank=True, default="")
     shipping_address = models.JSONField()  # frozen snapshot of the address
     notes = models.TextField(blank=True, default="")
 

@@ -1,6 +1,6 @@
 import {
   __resetHilltopAds, armHilltopPopup, HILLTOP_POPUP_URL, HILLTOP_ZONES,
-  isHilltopEligible, loadHilltopZone,
+  hilltopPopupUrl, hilltopZoneUrl, isHilltopEligible, loadHilltopZone,
 } from './hilltopZones';
 
 afterEach(() => {
@@ -62,4 +62,42 @@ test('the popup does not fire for clicks inside an ad or with an opt-out', () =>
   expect(open).not.toHaveBeenCalled();
   document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
   expect(open).toHaveBeenCalledTimes(1);
+});
+
+test('admin URL overrides win, blank values fall back to the bundled zone', () => {
+  expect(hilltopZoneUrl('video', {})).toBe(HILLTOP_ZONES.video);
+  expect(hilltopZoneUrl('video', { hilltop_video_url: '   ' })).toBe(HILLTOP_ZONES.video);
+  expect(hilltopZoneUrl('video', { hilltop_video_url: 'https://ads.test/v.js' }))
+    .toBe('https://ads.test/v.js');
+  expect(hilltopZoneUrl('multibanner', { hilltop_multibanner_url: 'https://ads.test/m.js' }))
+    .toBe('https://ads.test/m.js');
+});
+
+test('admin popup URL override wins and a blank value keeps the default', () => {
+  expect(hilltopPopupUrl({})).toBe(HILLTOP_POPUP_URL);
+  expect(hilltopPopupUrl({ hilltop_popup_url: 'https://ads.test/p' })).toBe('https://ads.test/p');
+  expect(hilltopPopupUrl({ hilltop_popup_url: '' })).toBe(HILLTOP_POPUP_URL);
+});
+
+test('blog is opt-in and info pages stay excluded even when blog is enabled', () => {
+  expect(isHilltopEligible('/blog')).toBe(false);
+  expect(isHilltopEligible('/blog/story', '', { hilltop_include_blog: true })).toBe(true);
+  expect(isHilltopEligible('/blog/story')).toBe(false);
+  expect(isHilltopEligible('/nobleseek/about', '', { hilltop_include_blog: true })).toBe(false);
+  expect(isHilltopEligible('/nobleseek/story', '?amp=1', { hilltop_include_blog: true })).toBe(false);
+});
+
+test('once-per-day popup frequency survives a fresh arm within the same day', () => {
+  const open = jest.spyOn(window, 'open').mockImplementation(() => null);
+  armHilltopPopup({ frequency: 'day' });
+  document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(open).toHaveBeenCalledTimes(1);
+
+  armHilltopPopup({ frequency: 'day' });
+  document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(open).toHaveBeenCalledTimes(1);
+
+  armHilltopPopup({ frequency: 'always' });
+  document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+  expect(open).toHaveBeenCalledTimes(2);
 });

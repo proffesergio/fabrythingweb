@@ -22,7 +22,7 @@ from catalog.models import Categories, ProductQuestions, ProductReviews, Product
 from core.helpers import CommonListAPIMixin, CustomPageNumberPagination, renderResponse, resolves_to_orderable_field
 from core.models import StoreConfiguration
 from orders.models import Order, OrderItem
-from orders.services import place_cod_order
+from orders.services import estimated_delivery_date, place_cod_order
 
 from .models import Cart, CartItem
 from .permissions import IsPlatformStaff
@@ -588,6 +588,7 @@ class PlaceOrderView(APIView):
                 items=data['items'],
                 contact_name=data['contact_name'],
                 contact_phone=data['contact_phone'],
+                contact_email=data.get('contact_email', ''),
                 shipping_address=address_snapshot,
                 delivery_zone=data.get('delivery_zone'),
                 notes=data.get('notes', ''),
@@ -612,6 +613,13 @@ class PlaceOrderView(APIView):
                 'subtotal': float(order.subtotal), 'shipping_amount': float(order.shipping_amount),
                 'total_amount': float(order.total_amount), 'currency': order.currency,
                 'status': order.status,
+                # Confirmation-page integrations (Google Customer Reviews)
+                # need these values; they are the same fields stored on the
+                # order, not a second source of truth.
+                'contact_email': order.contact_email,
+                'delivery_country': (order.shipping_address or {}).get('country') or 'Bangladesh',
+                'estimated_delivery_date': estimated_delivery_date(
+                    (order.shipping_address or {}).get('delivery_zone')).isoformat(),
             },
             message='Order placed successfully', status=201,
         )

@@ -206,7 +206,7 @@ _AD_FRAME_SIZES = {
     "728x90": (728, 90),
 }
 _AD_FRAME_KEY = re.compile(r"^[a-f0-9]{32}$", re.IGNORECASE)
-_AD_FRAME_TEMPLATE = """<!doctype html>
+_AD_FRAME_TEMPLATE = """<!DOCTYPE HTML>
 <html lang="en">
 <head>
 <meta charset="utf-8">

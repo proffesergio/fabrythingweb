@@ -291,6 +291,9 @@ class PlaceOrderSerializer(serializers.Serializer):
     )
     contact_name = serializers.CharField(max_length=120)
     contact_phone = serializers.CharField(max_length=20)
+    # Optional so older clients/tests keep working; checkout asks for it and
+    # the Google Customer Reviews opt-in only renders when it is present.
+    contact_email = serializers.EmailField(required=False, allow_blank=True, default='')
     notes = serializers.CharField(required=False, allow_blank=True, default='')
     # Honeypot: real users never fill this hidden field. Bots do.
     website = serializers.CharField(required=False, allow_blank=True, default='')

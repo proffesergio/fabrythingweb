@@ -136,15 +136,68 @@ class PublishingSettingsSerializer(serializers.ModelSerializer):
 
 
 class AdConfigSerializer(serializers.ModelSerializer):
+    """Public + admin shape for the ad singleton.
+
+    Every placement/network field is returned so the frontend can gate each
+    surface independently. No credentials live here; the Adsterra wrapper
+    endpoint is a public URL and the AdSense client id is already public in
+    the page source.
+    """
+
+    adsterra_frame_url = serializers.URLField(
+        required=False, allow_blank=True, max_length=300)
+
     class Meta:
         model = AdConfig
-        fields = ["adsense_client", "slot_adsterra_160x300", "slot_adsterra_160x600",
-                  "slot_adsterra_300x250", "slot_adsterra_320x50", "slot_adsterra_468x60",
-                  "slot_adsterra_728x90", "slot_adsterra_native", "slot_adsterra_popunder",
-                  "slot_top", "slot_inarticle_1", "slot_inarticle_2", "slot_sidebar",
-                  "slot_multiplex", "slot_shop_subtle", "auto_ads_low_sitewide",
-                  "news_detail_max_ads", "shop_ads_enabled",
-                  "anchor_on_news_only"]
+        fields = [
+            "updated_at",
+            # Networks
+            "adsense_enabled", "adsterra_enabled", "hilltop_enabled",
+            "adsterra_frame_url",
+            # AdSense
+            "adsense_client", "slot_top", "slot_inarticle_1",
+            "slot_inarticle_2", "slot_sidebar", "slot_multiplex",
+            "slot_shop_subtle",
+            # Adsterra
+            "slot_adsterra_160x300", "slot_adsterra_160x600",
+            "slot_adsterra_300x250", "slot_adsterra_320x50",
+            "slot_adsterra_468x60", "slot_adsterra_728x90",
+            "slot_adsterra_native", "slot_adsterra_popunder",
+            # HilltopAds
+            "hilltop_multibanner_enabled", "hilltop_multibanner_url",
+            "hilltop_inpage_enabled", "hilltop_inpage_url",
+            "hilltop_inpage_delay_ms",
+            "hilltop_video_enabled", "hilltop_video_url",
+            "hilltop_video_delay_ms",
+            "hilltop_popup_enabled", "hilltop_popup_url",
+            "hilltop_popup_frequency", "hilltop_include_blog",
+            # Placement switches
+            "placement_home_leaderboard", "placement_home_infeed",
+            "placement_home_sidebar", "placement_home_promo",
+            "placement_list_leaderboard", "placement_list_infeed",
+            "placement_list_sidebar", "placement_list_promo",
+            "placement_list_multiplex",
+            "placement_article_top", "placement_article_inarticle",
+            "placement_article_sidebar", "placement_article_multiplex",
+            "placement_article_related",
+            # Density
+            "mobile_sidebar_enabled", "auto_ads_low_sitewide",
+            "news_detail_max_ads", "shop_ads_enabled",
+            "anchor_on_news_only",
+        ]
+        read_only_fields = ["updated_at"]
+
+    def validate_hilltop_inpage_delay_ms(self, value):
+        if value > 60000:
+            raise serializers.ValidationError(
+                "Keep the in-page delay at or below 60 seconds.")
+        return value
+
+    def validate_hilltop_video_delay_ms(self, value):
+        if value > 60000:
+            raise serializers.ValidationError(
+                "Keep the video delay at or below 60 seconds.")
+        return value
 
 
 class FlatPageSerializer(serializers.ModelSerializer):

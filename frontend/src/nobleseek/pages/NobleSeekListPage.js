@@ -82,18 +82,18 @@ function PortalHome() {
             </Box>
             <Box component="aside" aria-label="সংবাদ ও পাঠক" sx={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
               <MostRead latest={rail} />
-              {adConfig.slot_sidebar && <AdSlot placement="sidebar" slot={adConfig.slot_sidebar} format="auto" minHeight={250} />}
+              {adConfig.slot_sidebar && <AdSlot placement="sidebar" placementKey="home_sidebar" slot={adConfig.slot_sidebar} format="auto" minHeight={250} />}
             </Box>
           </Box>
-          <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} mobileSlotId={adConfig.slot_adsterra_320x50} size="728x90" placement="leaderboard" label="News Homepage Leaderboard" />
-          {adConfig.slot_shop_subtle && <Box sx={{ maxWidth: 970, mx: 'auto', my: 4 }}><AdSlot placement="leaderboard" slot={adConfig.slot_shop_subtle} format="auto" minHeight={90} /></Box>}
+          <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} mobileSlotId={adConfig.slot_adsterra_320x50} size="728x90" placement="leaderboard" placementKey="home_leaderboard" label="News Homepage Leaderboard" />
+          {adConfig.slot_shop_subtle && <Box sx={{ maxWidth: 970, mx: 'auto', my: 4 }}><AdSlot placement="leaderboard" placementKey="home_promo" slot={adConfig.slot_shop_subtle} format="auto" minHeight={90} /></Box>}
           {grid.length > 0 && <Box component="section" aria-label="সর্বশেষ সংবাদ" sx={{ mt: 4 }}>
             <SectionHeader title={`সর্বশেষ (${count}টি খবর)`} to="/nobleseek?search=" actionLabel="সব খবর" />
             <NewsRow items={grid} utm="portal-latest" />
           </Box>}
           {!grid.length && <SectionHeader title={`সর্বশেষ (${count}টি খবর)`} to="/nobleseek?search=" actionLabel="সব খবর" />}
           {grid.length > 0 && (
-            <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="Homepage Latest Medium Rectangle" />
+            <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="home_infeed" label="Homepage Latest Medium Rectangle" />
           )}
           {count > HOME_GRID && <Button component={Link} to="/nobleseek?page=2" sx={{ mt: 2 }}>পরের পৃষ্ঠা</Button>}
           <Box data-news-topics sx={{ display: 'grid', gridTemplateColumns: { xs: 'minmax(0, 1fr)', md: 'repeat(2, minmax(0, 1fr))' }, columnGap: { xs: 3, md: 6 }, rowGap: 1, mt: 2 }}>
@@ -174,12 +174,12 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
   return (
     <Container maxWidth="lg" sx={{ py: 3, bgcolor: '#FEFEFE', color: '#040D33', overflowWrap: 'anywhere' }}>
       <NewsSeo title={title} description={`${title} — নোবেলসিকের সব খবর এক জায়গায়।`} slug="" canonical={canonical} noindex={Boolean(search) || (!loading && !items.length)} />
-      {adConfig.slot_shop_subtle && <Box sx={{ maxWidth: 970, mx: 'auto', mb: 4 }}><AdSlot placement="leaderboard" slot={adConfig.slot_shop_subtle} format="auto" minHeight={90} /></Box>}
+      {adConfig.slot_shop_subtle && <Box sx={{ maxWidth: 970, mx: 'auto', mb: 4 }}><AdSlot placement="leaderboard" placementKey="list_promo" slot={adConfig.slot_shop_subtle} format="auto" minHeight={90} /></Box>}
       <Box sx={{ borderBottom: '2px solid #141414', pb: 1, mb: 2.5 }}>
         <Typography component="h1" variant="h4" fontWeight={900} className="ns-serif" sx={{ fontSize: { xs: '1.5rem', md: '2rem' } }}>{title}</Typography>
         <Typography variant="body2" color="text.secondary" className="ns-sans">{count}টি খবর পাওয়া গেছে</Typography>
       </Box>
-      <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} mobileSlotId={adConfig.slot_adsterra_320x50} size="728x90" placement="leaderboard" label="Section Leaderboard" />
+      <AdSlotAdsterra slotId={adConfig.slot_adsterra_728x90} mobileSlotId={adConfig.slot_adsterra_320x50} size="728x90" placement="leaderboard" placementKey="list_leaderboard" label="Section Leaderboard" />
       <Grid container spacing={3}>
         <Grid item xs={12} md={8}>
           {error && <Box role="alert" sx={{ mb: 2 }}><Typography>খবর লোড করা যায়নি</Typography><Button onClick={() => loadPage(items.length ? page + 1 : 1, !!items.length)}>আবার চেষ্টা করুন</Button></Box>}
@@ -202,12 +202,12 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
                     </Grid>
                     {(i === 1 || i === 5) && (i === 1 ? adConfig.slot_inarticle_1 : adConfig.slot_multiplex) && (
                       <Grid item xs={12}>
-                        <AdSlot placement="leaderboard" slot={i === 1 ? adConfig.slot_inarticle_1 : adConfig.slot_multiplex} format="auto" minHeight={100} />
+                        <AdSlot placement="leaderboard" placementKey={i === 1 ? 'list_infeed' : 'list_multiplex'} slot={i === 1 ? adConfig.slot_inarticle_1 : adConfig.slot_multiplex} format="auto" minHeight={100} />
                       </Grid>
                     )}
                     {(i === 3 || i === 11) && (
                       <Grid item xs={12}>
-                        <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" label="In-Feed Medium Rectangle" />
+                        <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="list_infeed" label="In-Feed Medium Rectangle" />
                       </Grid>
                     )}
                   </React.Fragment>
@@ -234,7 +234,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
           <Box sx={{ position: { md: 'sticky' }, top: 70, display: 'flex', flexDirection: 'column', gap: 2 }}>
             <MostRead latest={items} />
             <FacebookFollow />
-            {adConfig.slot_sidebar && <AdSlot placement="sidebar" slot={adConfig.slot_sidebar} format="auto" minHeight={250} />}
+            {adConfig.slot_sidebar && <AdSlot placement="sidebar" placementKey="list_sidebar" slot={adConfig.slot_sidebar} format="auto" minHeight={250} />}
           </Box>
         </Grid>
       </Grid>
