@@ -4,7 +4,7 @@ import {
     Table, TableBody, TableCell, TableHead, TableRow, TableContainer, Paper, LinearProgress,
     Drawer, Divider, IconButton, Stepper, Step, StepLabel, Pagination,
 } from '@mui/material';
-import { Search, Close } from '@mui/icons-material';
+import { Search, Close, Download } from '@mui/icons-material';
 import useApi from '../../hooks/APIHandler';
 import { toast } from 'react-toastify';
 
@@ -23,6 +23,7 @@ const ACTION_LABEL = {
     CANCELED: 'Cancel', RETURNED: 'Mark returned',
 };
 const TABS = ['', 'PENDING_VERIFICATION', 'CONFIRMED', 'OUT_FOR_DELIVERY', 'DELIVERED', 'CANCELED'];
+const INVOICE_READY = ['CONFIRMED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
 
 const ManageSalesOrder = () => {
     const { callApi, loading } = useApi();
@@ -32,6 +33,7 @@ const ManageSalesOrder = () => {
     const [search, setSearch] = useState('');
     const [status, setStatus] = useState('');
     const [detail, setDetail] = useState(null);
+    const [invoiceBusy, setInvoiceBusy] = useState(false);
 
     const fetchOrders = useCallback(async () => {
         const params = { page };
@@ -63,6 +65,36 @@ const ManageSalesOrder = () => {
     };
 
     const activeStep = detail ? FLOW.indexOf(detail.status) : -1;
+    const canDownloadInvoice = !!detail
+        && (!!detail.invoice_number || INVOICE_READY.includes(detail.status));
+
+    const downloadInvoice = async () => {
+        if (!detail) return;
+        setInvoiceBusy(true);
+        try {
+            const res = await callApi({
+                url: `store/admin/orders/${detail.id}/invoice/`,
+                method: 'GET',
+                responseType: 'blob',
+            });
+            if (res?.status === 200) {
+                // axios hands back a Blob for responseType 'blob'; turn it
+                // into a normal browser download without a page round-trip.
+                const blob = new Blob([res.data], { type: 'application/pdf' });
+                const objectUrl = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = objectUrl;
+                link.download = `${detail.invoice_number || detail.order_number}-invoice.pdf`;
+                document.body.appendChild(link);
+                link.click();
+                link.remove();
+                URL.revokeObjectURL(objectUrl);
+                toast.success('Invoice downloaded');
+            }
+        } finally {
+            setInvoiceBusy(false);
+        }
+    };
 
     return (
         <Box>
@@ -155,6 +187,21 @@ const ManageSalesOrder = () => {
                             <Typography fontWeight={700}>Total ({detail.payment_method || 'COD'})</Typography>
                             <Typography fontWeight={700}>৳{Number(detail.total_amount || 0).toLocaleString()}</Typography>
                         </Stack>
+
+                        {detail.invoice_number && (
+                            <Typography variant="caption" color="text.secondary" display="block" sx={{ mt: 1 }}>
+                                Invoice {detail.invoice_number}
+                            </Typography>
+                        )}
+                        {canDownloadInvoice && (
+                            <Button
+                                size="small" variant="outlined" startIcon={<Download />}
+                                onClick={downloadInvoice} disabled={invoiceBusy}
+                                sx={{ mt: 1.5 }}
+                            >
+                                Download invoice PDF
+                            </Button>
+                        )}
 
                         <Divider sx={{ my: 2 }} />
                         <Stack direction="row" spacing={1} flexWrap="wrap" useFlexGap>

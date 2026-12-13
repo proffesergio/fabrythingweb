@@ -360,13 +360,24 @@ class CustomerOrderListSerializer(serializers.ModelSerializer):
 class CustomerOrderDetailSerializer(CustomerOrderListSerializer):
     items = OrderItemSerializer(many=True, read_only=True)
     status_logs = OrderStatusLogSerializer(many=True, read_only=True)
+    invoice_number = serializers.SerializerMethodField()
+    invoice_issued_at = serializers.SerializerMethodField()
 
     class Meta:
         model = Order
         fields = ['id', 'order_number', 'status', 'status_display', 'payment_method',
                   'subtotal', 'shipping_amount', 'total_amount', 'currency',
-                  'contact_name', 'contact_phone', 'shipping_address', 'notes',
-                  'canceled_reason', 'items', 'status_logs', 'created_at']
+                  'contact_name', 'contact_phone', 'contact_email', 'shipping_address',
+                  'notes', 'canceled_reason', 'items', 'status_logs',
+                  'invoice_number', 'invoice_issued_at', 'created_at']
+
+    def get_invoice_number(self, obj):
+        invoice = getattr(obj, 'invoice', None)
+        return invoice.invoice_number if invoice else None
+
+    def get_invoice_issued_at(self, obj):
+        invoice = getattr(obj, 'invoice', None)
+        return invoice.issued_at if invoice else None
 
 
 # ─── Banners ────────────────────────────────────────────────────────────────

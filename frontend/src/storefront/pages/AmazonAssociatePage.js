@@ -1,49 +1,44 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
-    Box, Button, Card, Chip, Container, Divider, Grid, Stack, Typography,
+    Box, Button, Card, CardActionArea, Chip, Container, Divider, Grid, Rating,
+    Skeleton, Stack, Typography,
 } from '@mui/material';
 import {
-    ArrowForward, CheckCircle, Headphones, LocalMall, OpenInNew,
-    ShoppingBagOutlined, Star, Verified,
+    ArrowForward, CheckCircle, LocalMall, OpenInNew, Star,
 } from '@mui/icons-material';
 import { motion, useReducedMotion } from 'framer-motion';
+import { Link } from 'react-router-dom';
+import useApi from '../../hooks/APIHandler';
+import useSeo from '../useSeo';
+import { AMAZON_ASSOCIATE_TAG } from '../amazonConfig';
 
-export const AMAZON_ASSOCIATE_TAG = 'fabrything-20';
+export { AMAZON_ASSOCIATE_TAG };
 
-export const AMAZON_PICKS = [
-    {
-        id: 'B0cYT2ZUl',
-        url: 'https://link.amazon/B0cYT2ZUl',
-        title: 'CIDER Printed Christmas Relaxed Sleepwear',
-        category: 'Fashion',
-        eyebrow: 'Holiday pick',
-        blurb: 'A relaxed-fit printed sleepwear set picked for cozy holiday mornings and gifting season.',
-        bullets: [
-            'Soft, relaxed silhouette for lounging',
-            'Seasonal print that photographs well',
-            'Easy holiday gifting idea',
-        ],
-        icon: <LocalMall />,
-        accent: 'linear-gradient(135deg,#F97316,#E85D4A 55%,#B91C1C)',
-    },
-    {
-        id: 'B08xvHeuw',
-        url: 'https://link.amazon/B08xvHeuw',
-        title: 'Sony Wireless Bluetooth Headphones with Microphone',
-        category: 'Electronics',
-        eyebrow: 'Everyday audio',
-        blurb: 'Wireless over-ear headphones with a built-in microphone for calls, classes and commute listening.',
-        bullets: [
-            'Bluetooth wireless listening',
-            'Built-in microphone for calls',
-            'Comfortable over-ear design',
-        ],
-        icon: <Headphones />,
-        accent: 'linear-gradient(135deg,#4F46E5,#2563EB 55%,#0EA5E9)',
-    },
-];
+const FALLBACK_DETAIL_PATH = (pick) => pick.detail_path || `/amazon/${pick.slug}`;
 
-function ProductPick({ product, index, reduceMotion }) {
+function categoryLabel(category) {
+    if (!category) return 'Hand-picked';
+    const parts = category.split(/[›>]/);
+    return (parts[parts.length - 1] || category).trim();
+}
+
+function priceLabel(pick) {
+    if (pick.price == null || pick.price === '') return 'Check live price';
+    const value = Number(pick.price);
+    if (Number.isNaN(value)) return `$${pick.price}`;
+    return `$${value.toFixed(2)}`;
+}
+
+function reviewLabel(count) {
+    if (!count) return '';
+    return count >= 1000 ? `${(count / 1000).toFixed(count >= 10000 ? 0 : 1)}k reviews` : `${count} reviews`;
+}
+
+function ProductPick({ pick, index, reduceMotion }) {
+    const bullets = (pick.bullets || []).slice(0, 3);
+    const detailPath = FALLBACK_DETAIL_PATH(pick);
+    const rating = Number(pick.rating);
+
     return (
         <motion.div
             initial={reduceMotion ? false : { opacity: 0, y: 24 }}
@@ -52,73 +47,102 @@ function ProductPick({ product, index, reduceMotion }) {
             style={{ height: '100%' }}
         >
             <Card sx={{ height: '100%', display: 'flex', flexDirection: 'column', overflow: 'hidden' }}>
-                <Box sx={{
-                    position: 'relative', minHeight: 190, px: 3, py: 3,
-                    display: 'flex', alignItems: 'center', justifyContent: 'space-between',
-                    color: 'white', background: product.accent, overflow: 'hidden',
-                }}>
+                <CardActionArea
+                    component={Link}
+                    to={detailPath}
+                    sx={{ bgcolor: 'background.paper', flexShrink: 0 }}
+                    aria-label={`View details for ${pick.title}`}
+                >
                     <Box sx={{
-                        position: 'absolute', width: 190, height: 190, borderRadius: '50%',
-                        right: -40, top: -60, bgcolor: 'rgba(255,255,255,0.16)',
-                    }} />
-                    <Box sx={{
-                        position: 'absolute', width: 110, height: 110, borderRadius: '50%',
-                        left: -30, bottom: -50, bgcolor: 'rgba(255,255,255,0.12)',
-                    }} />
-                    <Box sx={{ position: 'relative', maxWidth: 230 }}>
-                        <Chip
-                            size="small"
-                            icon={<Star sx={{ color: 'white !important', fontSize: 15 }} />}
-                            label={product.eyebrow}
-                            sx={{ bgcolor: 'rgba(255,255,255,0.2)', color: 'white', fontWeight: 700, mb: 1.2 }}
-                        />
-                        <Typography variant="h5" fontWeight={800} sx={{ lineHeight: 1.25 }}>
-                            {product.title}
-                        </Typography>
-                    </Box>
-                    <Box sx={{
-                        position: 'relative', width: 86, height: 86, borderRadius: 3,
-                        bgcolor: 'rgba(255,255,255,0.18)', display: 'grid', placeItems: 'center',
-                        border: '1px solid rgba(255,255,255,0.3)', flexShrink: 0,
-                        '& svg': { fontSize: 44 },
+                        aspectRatio: '1 / 1', p: { xs: 2, md: 3 },
+                        display: 'grid', placeItems: 'center',
                     }}>
-                        {product.icon}
+                        {pick.image ? (
+                            <Box
+                                component="img"
+                                src={pick.image}
+                                alt={pick.title}
+                                loading="lazy"
+                                sx={{
+                                    maxWidth: '100%', maxHeight: '100%', objectFit: 'contain',
+                                    transition: 'transform .35s ease',
+                                    '&:hover': { transform: 'scale(1.035)' },
+                                }}
+                            />
+                        ) : (
+                            <LocalMall sx={{ fontSize: 72, color: 'text.disabled' }} />
+                        )}
                     </Box>
-                </Box>
+                </CardActionArea>
 
                 <Box sx={{ p: 2.5, display: 'flex', flexDirection: 'column', flex: 1 }}>
-                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1 }}>
-                        <Chip size="small" label={product.category} color="primary" variant="outlined" />
-                        <Chip size="small" icon={<Verified sx={{ fontSize: 15 }} />} label="Amazon Associate" />
+                    <Stack direction="row" spacing={1} alignItems="center" sx={{ mb: 1, flexWrap: 'wrap' }}>
+                        <Chip size="small" label={categoryLabel(pick.category)} color="primary" variant="outlined" />
+                        {pick.brand && (
+                            <Typography variant="caption" color="text.secondary" fontWeight={700}>
+                                {pick.brand}
+                            </Typography>
+                        )}
                     </Stack>
-                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.7 }}>
-                        {product.blurb}
+
+                    <Typography
+                        component={Link}
+                        to={detailPath}
+                        variant="h6"
+                        fontWeight={800}
+                        sx={{ color: 'text.primary', textDecoration: 'none', lineHeight: 1.35, '&:hover': { color: 'primary.main' } }}
+                    >
+                        {pick.title}
                     </Typography>
-                    <Stack spacing={0.7} sx={{ mt: 1.5, mb: 2 }}>
-                        {product.bullets.map((bullet) => (
-                            <Stack direction="row" spacing={0.8} alignItems="flex-start" key={bullet}>
-                                <CheckCircle sx={{ fontSize: 17, color: 'success.main', mt: '2px' }} />
-                                <Typography variant="body2">{bullet}</Typography>
-                            </Stack>
-                        ))}
+
+                    <Stack direction="row" spacing={0.75} alignItems="center" sx={{ mt: 1 }}>
+                        <Rating value={Number.isNaN(rating) ? 0 : rating} precision={0.1} size="small" readOnly />
+                        <Typography variant="caption" color="text.secondary">
+                            {reviewLabel(pick.review_count)}
+                        </Typography>
                     </Stack>
+
+                    {bullets.length > 0 && (
+                        <Stack spacing={0.7} sx={{ mt: 1.5, mb: 2 }}>
+                            {bullets.map((bullet) => (
+                                <Stack direction="row" spacing={0.8} alignItems="flex-start" key={bullet}>
+                                    <CheckCircle sx={{ fontSize: 17, color: 'success.main', mt: '2px', flexShrink: 0 }} />
+                                    <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.55 }}>
+                                        {bullet}
+                                    </Typography>
+                                </Stack>
+                            ))}
+                        </Stack>
+                    )}
+
                     <Box sx={{ flex: 1 }} />
+
+                    <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mt: 2 }}>
+                        <Typography variant="subtitle1" fontWeight={900}>
+                            {priceLabel(pick)}
+                        </Typography>
+                        <Button
+                            component={Link}
+                            to={detailPath}
+                            size="small"
+                            endIcon={<ArrowForward />}
+                        >
+                            Details
+                        </Button>
+                    </Stack>
                     <Button
                         fullWidth
                         variant="contained"
                         color="secondary"
                         component="a"
-                        href={product.url}
+                        href={pick.affiliate_url}
                         target="_blank"
                         rel="noopener noreferrer sponsored"
                         endIcon={<OpenInNew />}
-                        sx={{ py: 1.2 }}
+                        sx={{ mt: 1.25, py: 1.1 }}
                     >
                         Check price on Amazon
                     </Button>
-                    <Typography variant="caption" color="text.secondary" sx={{ mt: 1, textAlign: 'center' }}>
-                        Opens Amazon in a new tab · price and availability shown there
-                    </Typography>
                 </Box>
             </Card>
         </motion.div>
@@ -127,6 +151,33 @@ function ProductPick({ product, index, reduceMotion }) {
 
 export default function AmazonAssociatePage() {
     const reduceMotion = useReducedMotion();
+    const { callApi } = useApi();
+    const [picks, setPicks] = useState(null);
+    const [loadFailed, setLoadFailed] = useState(false);
+    const [attempt, setAttempt] = useState(0);
+
+    useSeo({
+        title: 'Hand-picked finds — Fabrything',
+        description: 'A small shelf of products chosen by Fabrything, with real photos, specifications and live retailer pricing.',
+        path: '/amazon',
+    });
+
+    useEffect(() => {
+        let mounted = true;
+        setPicks(null);
+        setLoadFailed(false);
+        callApi({ url: 'store/amazon-picks/', silent: true }).then((res) => {
+            if (!mounted) return;
+            if (res?.data?.data) {
+                setPicks(res.data.data);
+            } else {
+                setLoadFailed(true);
+                setPicks([]);
+            }
+        });
+        return () => { mounted = false; };
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [attempt]);
 
     return (
         <Box sx={{ pb: { xs: 5, md: 8 } }}>
@@ -152,8 +203,8 @@ export default function AmazonAssociatePage() {
                         transition={{ duration: 0.5 }}
                     >
                         <Chip
-                            icon={<ShoppingBagOutlined sx={{ color: 'white !important' }} />}
-                            label="Amazon Associate picks"
+                            icon={<Star sx={{ color: 'white !important' }} />}
+                            label="Editor's shelf"
                             sx={{ bgcolor: 'rgba(255,255,255,0.14)', color: 'white', fontWeight: 700, mb: 2 }}
                         />
                         <Typography
@@ -162,12 +213,12 @@ export default function AmazonAssociatePage() {
                             fontWeight={900}
                             sx={{ maxWidth: 760, lineHeight: 1.15, fontSize: { xs: '2rem', md: '3rem' } }}
                         >
-                            Amazon finds, hand-picked by Fabrything
+                            Hand-picked finds, chosen by Fabrything
                         </Typography>
                         <Typography variant="h6" sx={{ mt: 2, maxWidth: 680, color: 'rgba(255,255,255,0.78)', fontWeight: 400 }}>
-                            A small, honest shelf of products we think are worth a look. Every button
-                            opens the current Amazon listing so you can compare the live price,
-                            seller and delivery options yourself.
+                            A small, honest shelf of products worth a closer look. We show the real
+                            photos and specifications from the current listing, and every button opens
+                            the retailer so you can compare the live price, seller and delivery options.
                         </Typography>
                         <Stack direction={{ xs: 'column', sm: 'row' }} spacing={1.5} sx={{ mt: 3 }}>
                             <Button
@@ -178,7 +229,7 @@ export default function AmazonAssociatePage() {
                                 endIcon={<ArrowForward />}
                                 sx={{ alignSelf: { xs: 'stretch', sm: 'flex-start' } }}
                             >
-                                Browse the picks
+                                Browse the shelf
                             </Button>
                             <Button
                                 variant="outlined"
@@ -194,7 +245,7 @@ export default function AmazonAssociatePage() {
                             </Button>
                         </Stack>
                         <Typography variant="caption" sx={{ display: 'block', mt: 2.5, color: 'rgba(255,255,255,0.6)' }}>
-                            As an Amazon Associate, Fabrything earns from qualifying purchases · Associate tag {AMAZON_ASSOCIATE_TAG}
+                            Prices, sellers and availability are set by the retailer and can change at any time.
                         </Typography>
                     </motion.div>
                 </Container>
@@ -203,9 +254,9 @@ export default function AmazonAssociatePage() {
             <Container maxWidth="lg" sx={{ mt: { xs: -3, md: -4 }, position: 'relative', zIndex: 1 }}>
                 <Grid container spacing={2}>
                     {[
-                        ['Curated, not scraped', 'Two specific picks instead of an endless feed.'],
-                        ['Live Amazon pricing', 'The listing is the source of truth for price and stock.'],
-                        ['No extra checkout step', 'Buy on Amazon with your existing account.'],
+                        ['Real product photos', 'Images and specifications come from the current listing.'],
+                        ['Live retailer pricing', 'The listing is the source of truth for price and stock.'],
+                        ['No extra checkout step', 'Buy on the retailer with the account you already use.'],
                     ].map(([title, copy], index) => (
                         <Grid item xs={12} md={4} key={title}>
                             <motion.div
@@ -227,17 +278,45 @@ export default function AmazonAssociatePage() {
                 <Box sx={{ display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between', gap: 2, mb: 2.5, flexWrap: 'wrap' }}>
                     <Box>
                         <Typography variant="overline" color="secondary.main" fontWeight={800}>The shelf</Typography>
-                        <Typography component="h2" variant="h4" fontWeight={800}>Two picks to start</Typography>
+                        <Typography component="h2" variant="h4" fontWeight={800}>Picked for a reason</Typography>
                     </Box>
                     <Typography variant="body2" color="text.secondary" sx={{ maxWidth: 430 }}>
                         These are affiliate links. If you buy through one, Fabrything may earn a
                         commission at no extra cost to you.
                     </Typography>
                 </Box>
+
                 <Grid container spacing={3}>
-                    {AMAZON_PICKS.map((product, index) => (
-                        <Grid item xs={12} md={6} key={product.id}>
-                            <ProductPick product={product} index={index} reduceMotion={reduceMotion} />
+                    {picks === null && [1, 2].map((i) => (
+                        <Grid item xs={12} md={6} key={i}>
+                            <Skeleton variant="rectangular" height={560} sx={{ borderRadius: 2 }} />
+                        </Grid>
+                    ))}
+
+                    {picks !== null && picks.length === 0 && (
+                        <Grid item xs={12}>
+                            <Card sx={{ p: { xs: 3, md: 5 }, textAlign: 'center' }}>
+                                <LocalMall sx={{ fontSize: 42, color: 'text.disabled', mb: 1 }} />
+                                <Typography variant="h6" fontWeight={800}>
+                                    {loadFailed ? 'The shelf could not load just now' : 'The shelf is being refreshed'}
+                                </Typography>
+                                <Typography variant="body2" color="text.secondary" sx={{ mt: 0.5, mb: 2 }}>
+                                    {loadFailed
+                                        ? 'The server may be waking up. Try again in a few seconds.'
+                                        : 'Check back soon — new picks are added from the admin panel.'}
+                                </Typography>
+                                {loadFailed && (
+                                    <Button variant="outlined" onClick={() => setAttempt((n) => n + 1)}>
+                                        Try again
+                                    </Button>
+                                )}
+                            </Card>
+                        </Grid>
+                    )}
+
+                    {picks !== null && picks.map((pick, index) => (
+                        <Grid item xs={12} md={6} key={pick.id}>
+                            <ProductPick pick={pick} index={index} reduceMotion={reduceMotion} />
                         </Grid>
                     ))}
                 </Grid>
@@ -253,16 +332,14 @@ export default function AmazonAssociatePage() {
                             <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8 }}>
                                 We look for a clear use case, a sensible specification for the price
                                 and a listing that is easy to understand. We do not claim to have
-                                physically tested every item, and we do not control Amazon's price,
-                                seller, stock or returns process. Always check the listing before
-                                buying.
+                                physically tested every item, and we do not control the retailer's
+                                price, seller, stock or returns process. Always check the listing
+                                before buying.
                             </Typography>
                             <Divider sx={{ my: 2 }} />
                             <Typography variant="caption" color="text.secondary">
-                                Fabrything is a participant in the Amazon Services LLC Associates
-                                Program, an affiliate advertising programme designed to provide a
-                                means for sites to earn advertising fees by advertising and linking
-                                to Amazon.com. Associate tag: {AMAZON_ASSOCIATE_TAG}.
+                                As an Amazon Associate, Fabrything earns from qualifying purchases.
+                                Associate tag: {AMAZON_ASSOCIATE_TAG}.
                             </Typography>
                         </Grid>
                         <Grid item xs={12} md={5}>
@@ -274,7 +351,7 @@ export default function AmazonAssociatePage() {
                                     Prefer to browse yourself?
                                 </Typography>
                                 <Typography variant="body2" color="text.secondary" sx={{ mb: 1.5 }}>
-                                    Open Amazon with our associate tag and explore current deals.
+                                    Open the retailer's current deals and explore without our shortlist.
                                 </Typography>
                                 <Button
                                     variant="outlined"
@@ -285,7 +362,7 @@ export default function AmazonAssociatePage() {
                                     rel="noopener noreferrer sponsored"
                                     endIcon={<OpenInNew />}
                                 >
-                                    Browse Amazon deals
+                                    Browse current deals
                                 </Button>
                             </Box>
                         </Grid>

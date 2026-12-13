@@ -33,6 +33,12 @@ class UnifiedModuleSeederTests(TestCase):
         # New Customers module
         self.assertTrue(Modules.objects.filter(module_name="Customers", module_url="/manage/customers").exists())
 
+        # Amazon shelf manager (added with the AmazonPick model)
+        amazon = Modules.objects.get(module_name="Amazon Picks")
+        self.assertEqual(amazon.module_url, "/manage/amazon-picks")
+        self.assertEqual(amazon.module_icon, "AmazonPicks")
+        self.assertEqual(amazon.module, "shop")
+
         # No duplicate "Food" after re-run
         self.assertEqual(Modules.objects.filter(module_name="Food").count(), 1)
 

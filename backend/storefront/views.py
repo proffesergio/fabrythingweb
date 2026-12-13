@@ -5,6 +5,7 @@ from django.db import transaction
 from django.db.models import Avg, Case, Count, ExpressionWrapper, F, FloatField, IntegerField, OuterRef, Q, Subquery, Sum, Value, When, Window
 from django.db.models.functions import Coalesce
 from django.db.models.functions.window import RowNumber
+from django.http import HttpResponse
 from django.utils import timezone
 from rest_framework import generics
 from rest_framework import serializers
@@ -22,6 +23,8 @@ from catalog.models import Categories, ProductQuestions, ProductReviews, Product
 from core.helpers import CommonListAPIMixin, CustomPageNumberPagination, renderResponse, resolves_to_orderable_field
 from core.models import StoreConfiguration
 from orders.models import Order, OrderItem
+from orders.invoice_pdf import build_invoice_pdf
+from orders.invoicing import InvoiceUnavailable, ensure_invoice
 from orders.services import estimated_delivery_date, place_cod_order
 
 from .models import Cart, CartItem
@@ -826,3 +829,33 @@ class AdminOrderDetailView(APIView):
             data={'id': order.id, 'status': order.status, 'order_number': order.order_number},
             message=f'Order status updated to {order.status}',
         )
+
+
+class AdminOrderInvoiceView(APIView):
+    """Download the PDF invoice for a confirmed order.
+
+    Rendered on demand; the database only stores the invoice number and
+    issue date so a later catalog/price change cannot alter history.
+    """
+
+    authentication_classes = [JWTAuthentication]
+    permission_classes = [IsPlatformStaff]
+
+    def get(self, request, pk):
+        order = Order.objects.filter(pk=pk).prefetch_related('items').first()
+        if not order:
+            return renderResponse(data='Order not found', message='Not found', status=404)
+        try:
+            invoice = ensure_invoice(order, issued_by=request.user)
+        except InvoiceUnavailable as exc:
+            return renderResponse(data=str(exc), message=str(exc), status=400)
+
+        response = HttpResponse(
+            build_invoice_pdf(order, invoice),
+            content_type='application/pdf',
+        )
+        response['Content-Disposition'] = (
+            f'attachment; filename="{invoice.invoice_number}.pdf"'
+        )
+        response['Cache-Control'] = 'private, no-store'
+        return response

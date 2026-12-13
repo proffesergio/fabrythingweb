@@ -35,6 +35,7 @@ from .views import (
     AdminCustomerListView,
     AdminDashboardView,
     AdminOrderDetailView,
+    AdminOrderInvoiceView,
     AdminOrderListView,
 )
 from .views_banners import (
@@ -53,6 +54,15 @@ from .views_affiliate import (
     AdminAffiliateSearchView,
     AffiliateClickRedirectView,
     PublicAffiliateListView,
+)
+from .views_amazon import (
+    AdminAmazonPickDetailView,
+    AdminAmazonPickFetchView,
+    AdminAmazonPickListCreateView,
+    AdminAmazonPickRefreshView,
+    AdminAmazonPickReorderView,
+    PublicAmazonPickDetailView,
+    PublicAmazonPickListView,
 )
 
 def affiliate_routes(public, click, admin, suffix=''):
@@ -105,6 +115,8 @@ urlpatterns = [
     path('products/', PublicProductListView.as_view(), name='store_products'),
     path('products/<slug:slug>/', PublicProductDetailView.as_view(), name='store_product_detail'),
     path('banners/', PublicBannerListView.as_view(), name='store_banners'),
+    path('amazon-picks/', PublicAmazonPickListView.as_view(), name='store_amazon_picks'),
+    path('amazon-picks/<slug:slug>/', PublicAmazonPickDetailView.as_view(), name='store_amazon_pick_detail'),
 
     # Customer Auth
     path('auth/signup/', CustomerSignupView.as_view(), name='store_signup'),
@@ -136,9 +148,15 @@ urlpatterns = [
     path('admin/customers/export/', AdminCustomerExportView.as_view(), name='admin_customers_export'),
     path('admin/orders/', AdminOrderListView.as_view(), name='admin_orders'),
     path('admin/orders/<int:pk>/', AdminOrderDetailView.as_view(), name='admin_order_detail'),
+    path('admin/orders/<int:pk>/invoice/', AdminOrderInvoiceView.as_view(), name='admin_order_invoice'),
     path('admin/banners/', AdminBannerListCreateView.as_view(), name='admin_banners'),
     path('admin/banners/reorder/', AdminBannerReorderView.as_view(), name='admin_banners_reorder'),
     path('admin/banners/<int:pk>/', AdminBannerDetailView.as_view(), name='admin_banner_detail'),
+    path('admin/amazon-picks/', AdminAmazonPickListCreateView.as_view(), name='admin_amazon_picks'),
+    path('admin/amazon-picks/reorder/', AdminAmazonPickReorderView.as_view(), name='admin_amazon_picks_reorder'),
+    path('admin/amazon-picks/fetch/', AdminAmazonPickFetchView.as_view(), name='admin_amazon_picks_fetch'),
+    path('admin/amazon-picks/<int:pk>/', AdminAmazonPickDetailView.as_view(), name='admin_amazon_pick_detail'),
+    path('admin/amazon-picks/<int:pk>/refresh/', AdminAmazonPickRefreshView.as_view(), name='admin_amazon_pick_refresh'),
 ]
 
 # Legacy first, canonical last -- see affiliate_routes() for why the order of

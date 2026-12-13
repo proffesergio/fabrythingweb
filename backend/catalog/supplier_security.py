@@ -31,7 +31,7 @@ def public_supplier_url(url, source=None):
     return addresses[0][4][0]
 
 
-def supplier_get_bytes(url, source=None, max_bytes=3_000_000):
+def supplier_get_bytes(url, source=None, max_bytes=3_000_000, headers=None):
     ip = public_supplier_url(url, source)
     parsed = urlparse(url)
     path = parsed.path or '/'
@@ -40,11 +40,23 @@ def supplier_get_bytes(url, source=None, max_bytes=3_000_000):
     pool = urllib3.HTTPSConnectionPool(ip, port=443, server_hostname=parsed.hostname,
         assert_hostname=parsed.hostname, cert_reqs='CERT_REQUIRED', retries=False,
         timeout=urllib3.Timeout(connect=5, read=20), maxsize=1)
+    request_headers = {
+        'Host': parsed.hostname,
+        'User-Agent': 'fabrything catalog sync',
+        'Accept-Encoding': 'identity',
+    }
+    # Callers that need a browser-like request (Amazon's product pages reject
+    # the generic sync UA with a bot interstitial) can override the UA/Accept
+    # headers. Host and Accept-Encoding stay pinned: Host is the SSRF-safe
+    # routing key, and identity encoding keeps max_bytes meaningful.
+    if headers:
+        request_headers.update(headers)
+        request_headers['Host'] = parsed.hostname
+        request_headers['Accept-Encoding'] = 'identity'
     response = None
     deadline = time.monotonic() + 30
     try:
-        response = pool.request('GET', path, headers={'Host': parsed.hostname,
-            'User-Agent': 'fabrything catalog sync', 'Accept-Encoding': 'identity'},
+        response = pool.request('GET', path, headers=request_headers,
             preload_content=False, redirect=False)
         if not 200 <= response.status < 300:
             raise ValueError(f'Supplier returned HTTP {response.status}.')

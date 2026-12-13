@@ -15,6 +15,7 @@ MODULE_OF = {
     'Live Chat': 'shared',
     'Banners': 'shop',
     'Affiliate Products': 'shop',
+    'Amazon Picks': 'shop',
     'Food': 'food',
     'Custom Printing': 'print',
     'Printing Press': 'print',
@@ -224,6 +225,16 @@ MODULES = [
         'module_icon': 'Storefront',
         'module_url': '/manage/affiliate',
         'display_order': 11,
+        'parent': None,
+    },
+    # The Amazon shelf: same single-manager shape as Affiliate Products, but a
+    # separate model/API because Amazon links carry an associate tag rather
+    # than Rokomari's affId/affs params.
+    {
+        'module_name': 'Amazon Picks',
+        'module_icon': 'AmazonPicks',
+        'module_url': '/manage/amazon-picks',
+        'display_order': 12,
         'parent': None,
     },
     # ── Food delivery vertical (unified here so this seeder never deletes it) ──

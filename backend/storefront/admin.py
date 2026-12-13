@@ -1,7 +1,16 @@
 from django.contrib import admin
 
-from .models import Cart, CartItem
+from .models import Cart, CartItem, AmazonPick
 from .journal_models import TopicCluster, JournalArticle
+
+
+@admin.register(AmazonPick)
+class AmazonPickAdmin(admin.ModelAdmin):
+    list_display = ("title", "asin", "brand", "price", "rating", "is_active", "display_order")
+    list_filter = ("is_active", "brand")
+    search_fields = ("title", "asin", "brand", "category")
+    prepopulated_fields = {"slug": ("title",)}
+    readonly_fields = ("last_fetched_at", "created_at", "updated_at")
 
 
 @admin.register(TopicCluster)

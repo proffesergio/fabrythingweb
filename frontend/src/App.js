@@ -66,6 +66,7 @@ const ChatInbox = lazy(() => import('./pages/chat/ChatInbox'));
 const ManageBanners = lazy(() => import('./pages/banners/ManageBanners'));
 const ManageAnalytics = lazy(() => import('./pages/analytics/ManageAnalytics'));
 const ManageAffiliateProducts = lazy(() => import('./pages/affiliate/ManageAffiliateProducts'));
+const ManageAmazonPicks = lazy(() => import('./pages/amazon/ManageAmazonPicks'));
 const ManagePrintRequests = lazy(() => import('./pages/printing/ManagePrintRequests'));
 const PrintSetup = lazy(() => import('./pages/printing/PrintSetup'));
 const ManagePressOrders = lazy(() => import('./pages/printing/ManagePressOrders'));
@@ -89,6 +90,7 @@ const AboutPage = lazy(() => import('./storefront/pages/AboutPage'));
 const PrintRequestDetail = lazy(() => import('./storefront/pages/PrintRequestDetail'));
 const DealsPage = lazy(() => import('./storefront/pages/DealsPage'));
 const AmazonAssociatePage = lazy(() => import('./storefront/pages/AmazonAssociatePage'));
+const AmazonPickDetail = lazy(() => import('./storefront/pages/AmazonPickDetail'));
 const LegalPage = lazy(() => import('./storefront/pages/legal/LegalPage'));
 const VendorRestaurant = lazy(() => import('./vendor/VendorRestaurant'));
 const VendorMenu = lazy(() => import('./vendor/VendorMenu'));
@@ -201,6 +203,7 @@ function App() {
           {path:"custom-printing",element:<CustomPrintingPage/>},
           {path:"deals",element:<DealsPage/>},
           {path:"amazon",element:<AmazonAssociatePage/>},
+          {path:"amazon/:slug",element:<AmazonPickDetail/>},
           // Public, login-free URLs — both app stores require a reachable
           // privacy policy link, and it must not sit behind auth.
           {path:"contact",element:<LegalPage doc={CONTACT}/>},
@@ -338,6 +341,7 @@ function App() {
           {path:"manage/nobleseek",element:<ProtectedRoute element={<ManageNobleSeek/>}/>},
           {path:"manage/analytics",element:<ProtectedRoute element={<ManageAnalytics/>}/>},
           {path:"manage/affiliate",element:<ProtectedRoute element={<ManageAffiliateProducts/>}/>},
+          {path:"manage/amazon-picks",element:<ProtectedRoute element={<ManageAmazonPicks/>}/>},
           {path:"manage/print/requests",element:<ProtectedRoute element={<ManagePrintRequests/>}/>},
           {path:"manage/print/setup",element:<ProtectedRoute element={<PrintSetup/>}/>},
           {path:"manage/print/press-orders",element:<ProtectedRoute element={<ManagePressOrders/>}/>},

@@ -5,6 +5,7 @@ from django.db import models
 # Register the journal extension models without changing existing store tables.
 from .journal_models import TopicCluster, JournalArticle  # noqa: F401
 from django.utils import timezone
+from django.utils.text import slugify
 
 AFFILIATE_CONFIG_CACHE_KEY = "affiliate_config"
 
@@ -315,3 +316,75 @@ class AffiliateProduct(models.Model):
 
     def __str__(self):
         return f"[{self.program}] {self.title or self.remote_product_id}"
+
+
+class AmazonPickQuerySet(models.QuerySet):
+    def active(self):
+        return self.filter(is_active=True)
+
+
+class AmazonPick(models.Model):
+    """A product shelf entry for the storefront's hand-picked Amazon page.
+
+    Deliberately separate from ``AffiliateProduct``: that model builds links
+    from Rokomari's affId/affs query scheme and carries Rokomari-only placement
+    flags. An Amazon pick has one stable identity (the ASIN), a local detail
+    page, and an outbound URL that is always rebuilt with our associate tag --
+    storing the tagged URL would let an old tag survive a config change.
+
+    ``image``/``gallery`` hold OUR re-hosted copies (see
+    catalog.services_import.import_image), never the Amazon CDN URL, for the
+    same reason every other product image does: a hotlink can disappear or
+    change under us. The scraper keeps the source URLs only long enough to
+    download them during a fetch/refresh.
+    """
+
+    asin = models.CharField(max_length=20, unique=True, db_index=True)
+    slug = models.SlugField(max_length=200, unique=True, blank=True)
+    title = models.CharField(max_length=300)
+    brand = models.CharField(max_length=120, blank=True, default="")
+    description = models.TextField(blank=True, default="")
+    # Bullets are an ordered list of strings; specs are a label -> value map.
+    # JSON keeps the shape flexible because Amazon's detail layout differs by
+    # category (apparel has fabric/care rows, electronics has impedance etc.).
+    bullets = models.JSONField(default=list, blank=True)
+    specs = models.JSONField(default=dict, blank=True)
+    category = models.CharField(max_length=250, blank=True, default="")
+
+    image = models.CharField(max_length=500, blank=True, default="")
+    gallery = models.JSONField(default=list, blank=True)
+    source_url = models.URLField(max_length=500, blank=True, default="")
+
+    price = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True)
+    currency = models.CharField(max_length=8, default="USD")
+    rating = models.DecimalField(max_digits=3, decimal_places=2, null=True, blank=True)
+    review_count = models.PositiveIntegerField(null=True, blank=True)
+
+    is_active = models.BooleanField(default=True)
+    display_order = models.IntegerField(default=0)
+    last_fetched_at = models.DateTimeField(null=True, blank=True)
+
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    objects = AmazonPickQuerySet.as_manager()
+
+    class Meta:
+        ordering = ["display_order", "id"]
+
+    def __str__(self):
+        return f"{self.title or self.asin} ({self.asin})"
+
+    def save(self, *args, **kwargs):
+        self.asin = (self.asin or "").strip().upper()
+        if self.asin and not self.source_url:
+            self.source_url = f"https://www.amazon.com/dp/{self.asin}/"
+        if not self.slug:
+            base = slugify(self.title)[:180] or (self.asin or "amazon-pick").lower()
+            candidate = base
+            suffix = 2
+            while AmazonPick.objects.filter(slug=candidate).exclude(pk=self.pk).exists():
+                candidate = f"{base}-{suffix}"
+                suffix += 1
+            self.slug = candidate
+        super().save(*args, **kwargs)

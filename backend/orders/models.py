@@ -2,6 +2,7 @@ import uuid
 
 from django.conf import settings
 from django.db import models, transaction
+from django.utils import timezone
 
 
 def generate_order_number():
@@ -116,6 +117,12 @@ class Order(models.Model):
             order=self, from_status=old_status, to_status=new_status,
             changed_by=changed_by, reason=reason,
         )
+
+        # A confirmed COD order gets its invoice number immediately, so the
+        # number is stable no matter when staff first downloads the PDF. The
+        # PDF itself is rendered on demand from the order snapshots.
+        if new_status == Order.Status.CONFIRMED:
+            Invoice.objects.get_or_create(order=self, defaults={"issued_by": changed_by})
         return self
 
     def _restock(self):
@@ -162,3 +169,34 @@ class OrderStatusLog(models.Model):
 
     def __str__(self):
         return f"{self.order.order_number}: {self.from_status} -> {self.to_status}"
+
+
+class Invoice(models.Model):
+    """Invoice issued when a COD order is confirmed.
+
+    Only the number and issue date are persisted: the PDF is rendered on
+    demand from the order's snapshotted money/address lines, so there is no
+    binary blob to store (or lose) on the serverless filesystem.
+    """
+
+    order = models.OneToOneField(Order, on_delete=models.CASCADE, related_name="invoice")
+    invoice_number = models.CharField(max_length=32, unique=True, blank=True)
+    issued_at = models.DateTimeField(default=timezone.now)
+    issued_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True,
+        on_delete=models.SET_NULL, related_name="issued_invoices",
+    )
+
+    class Meta:
+        ordering = ["-issued_at"]
+
+    def __str__(self):
+        return self.invoice_number
+
+    def save(self, *args, **kwargs):
+        if not self.invoice_number:
+            stamp = timezone.localtime(self.issued_at or timezone.now())
+            # Order ids are unique, so the pair (month, order id) never
+            # collides: one confirmed order can only ever have one invoice.
+            self.invoice_number = f"INV-{stamp:%Y%m}-{self.order_id:05d}"
+        super().save(*args, **kwargs)

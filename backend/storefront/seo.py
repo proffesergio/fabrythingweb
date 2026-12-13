@@ -6,16 +6,19 @@ from django.http import HttpResponse
 from django.utils import timezone
 from catalog.models import Products
 from nobleseek.models import Article, PublishingSettings
+from storefront.models import AmazonPick
 
 
 def sitemap(request):
     """Current public URLs; newly published products need no frontend rebuild."""
     root = Element('urlset', xmlns='http://www.sitemaps.org/schemas/sitemap/0.9')
-    paths = ['/', '/shop', '/deals', '/custom-printing', '/food',
+    paths = ['/', '/shop', '/deals', '/amazon', '/custom-printing', '/food',
              '/food/restaurants', '/food/partner', '/about', '/privacy',
              '/terms', '/shipping', '/blog', '/contact', '/disclosure']
     from .journal_views import public_topics
     paths.extend('/blog/topic/' + t.slug for t in public_topics())
+    paths.extend('/amazon/' + quote(slug, safe='') for slug in
+                 AmazonPick.objects.filter(is_active=True).exclude(slug='').values_list('slug', flat=True))
     paths.extend('/product/' + quote(slug, safe='') for slug in
                  Products.objects.filter(status='ACTIVE').exclude(slug='').values_list('slug', flat=True))
     for path in paths:

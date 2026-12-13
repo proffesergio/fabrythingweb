@@ -16,6 +16,7 @@ import {
   HowToReg,
   HowToVote as HowToVoteIcon,
   InventoryOutlined,
+  LocalMallOutlined,
   Map as MapIcon,
   Newspaper as NewspaperIcon,
   Payments,
@@ -74,6 +75,8 @@ const ICONS = {
   ViewCarousel: ViewCarouselIcon,
   Checkroom: CheckroomIcon,
   Tune: TuneIcon,
+  // Amazon picks shelf (seeded by seed_admin_modules.py).
+  AmazonPicks: LocalMallOutlined,
   // Marketing / traffic panel (seeded by seed_admin_modules.py).
   Campaign: CampaignIcon,
   Analytics: AnalyticsIcon,
