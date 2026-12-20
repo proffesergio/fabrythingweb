@@ -1,3 +1,13 @@
+# Production DB rotation, caching, description cleanup — 2026-12-20
+
+- Site was down (API 500 everywhere): Neon `fabrything-backupdb` exhausted its free CU-hour quota. This account **cannot set suspend timeout (HTTP 412)**, so compute never sleeps and each free project dies in ~17 days. Full state, dates and procedure: [DB rotation runbook](../DB_ROTATION_RUNBOOK.md). Tool: `backend/scripts/db_switch.py` (health/dump/load/verify/print-env-commands).
+- Live DB is now `fabrything-prod` (`long-art-69533785`, ap-southeast-1) serving the 2026-11-29 crimson dataset + interim writes. December data is preserved in snapshot `snap-lucky-rain-bi69fcx5` of `backupdb`; **merge it on 2027-01-01** after quota reset (checklist in runbook). Rotate again before ~2027-01-15. Django reads only discrete `DATABASE_HOST/USER/PASSWORD/NAME` (marketplace `DATABASE_URL` is stale/unused); Preview env still points at the locked DB.
+- Edge caching deployed: public catalog GETs send `s-maxage=300, stale-while-revalidate=600` (`PublicCacheMixin`, `core/helpers.py`) and must keep `authentication_classes = []` (else `Vary: Cookie` blocks shared caching). Verified homepage 55s→0.53s on HIT. Cold origin hits still ~50s — profiling is the next task. **These cache changes were deployed from a clean worktree and are NOT yet committed on mainline — commit `core/helpers.py`, `storefront/views*.py`, `backend/.gitattributes` before the next git deploy or caching regresses.**
+- Never deploy the dirty working tree: production build runs `migrate`, and uncommitted migrations (catalog 0021, core 0014, nobleseek 0007) would silently apply. Deploy committed code only.
+- Product descriptions: `catalog/description_cleaning.py` strips PotakaIT/CanvasIT/Arogga promo, rewrites mentions to Fabrything, reflows into paragraphs. Enforced in `Products.save()`, `services_import`, migration `0022_clean_source_descriptions`, command `clean_product_descriptions`. Live DB cleaned 2026-12-20 (1,010 products, idempotent). Detail page renders justified paragraphs (`descriptionParagraphs`).
+- Product cards: brand/category line removed, 2-line title reserve, fixed rating slot, 4/5 image tile with tighter padding (`ProductCard.js`).
+- Traffic: GA ~115 views/day vs 750k CDN requests/month at 75% of hobby quota → mostly bots. Check Vercel Usage by path; consider Cloudflare bot rules.
+
 # AdSense, indexing and news previews — 2026-11-16
 
 - Owner's latest Search Console report is 17 exclusions: one redirect and16 discovered; older453-page report is superseded. Do not report391 current5xx failures without new evidence.

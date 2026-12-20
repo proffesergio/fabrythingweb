@@ -36,3 +36,14 @@ Fall back to Grep/Glob/Read **only** when the graph doesn't cover what you need.
 2. Use `detect_changes` for code review.
 3. Use `get_affected_flows` to understand impact.
 4. Use `query_graph` pattern="tests_for" to check coverage.
+
+## Production infrastructure (2026-12-20) — read before touching deploys/DB
+
+Full detail: `docs/DB_ROTATION_RUNBOOK.md` + `docs/project-memory/CURRENT.md` (top section).
+
+- **DB rotation is routine:** this Neon account cannot set suspend timeout (412), so every free project exhausts quota in ~17 days. Live project: `fabrything-prod` (`long-art-69533785`). December data waits in snapshot `snap-lucky-rain-bi69fcx5` — merge on 2027-01-01. Rotate with `backend/scripts/db_switch.py`; verify counts before switching env.
+- **Django reads only discrete `DATABASE_HOST/USER/PASSWORD/NAME`** on Vercel `fabrythingapi`. Marketplace `DATABASE_URL`/`POSTGRES_*` vars are unused by Django — do not trust them.
+- **Never deploy the dirty working tree:** the production build auto-runs `migrate` (`backend/scripts/vercel_release.sh`, must stay LF). Deploy committed code from repo root (project rootDirectory=`backend`); deploying inside `backend/` targets the wrong project.
+- **Public catalog GETs are edge-cached** (`PublicCacheMixin` in `core/helpers.py`, `s-maxage=300`). Any new public AllowAny GET view must also set `authentication_classes = []`, or `Vary: Cookie` silently disables shared caching.
+- **Product descriptions** go through `catalog/description_cleaning.py` (enforced in `Products.save()` + `services_import` + migration 0022). Do not bypass it when adding import paths.
+- Uncommitted work in the tree is inventoried in the 2026-12-20 session report; confirm with the owner before committing/deploying any of it. The cache patch listed there is already live via a clean-worktree deploy and must be committed before the next git-based deploy.
