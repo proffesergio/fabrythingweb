@@ -2,6 +2,7 @@ from django.db import models, transaction
 from django.utils.text import slugify
 
 from accounts.models import Users
+from decimal import Decimal
 
 # Create your models here.
 class Categories(models.Model):
@@ -180,6 +181,38 @@ class Products(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = slugify(self.name)
+        # Every shelf price is whole taka. The markup cap above can land on a
+        # fractional target (21578.5), and imports/admin edits can carry paisa
+        # straight from a supplier; floor those to the lower 5 taka, the rule
+        # the owner confirmed (21578.5 -> 21575, 16655.1 -> 16655). Whole
+        # amounts are untouched, so 2049 stays 2049. This is the write
+        # boundary for the catalog: bulk updates are covered by the data
+        # migration in catalog/migrations and by apply_markup for synced
+        # prices, while variant/manual prices keep their documented exemption.
+        from catalog.pricing import floor_fractional_to_five
+        update_fields = kwargs.get('update_fields')
+        normalized = set()
+        for field in ('initial_selling_price', 'base_price', 'discount_price'):
+            value = getattr(self, field)
+            if value is None:
+                continue
+            floored = floor_fractional_to_five(value)
+            if Decimal(str(value)) != floored:
+                setattr(self, field, float(floored))
+                normalized.add(field)
+        # Strip supplier promo/attribution ("Buy it from Potaka IT", showroom
+        # CTAs) and reflow scrape-wrapped lines on every write, so imports
+        # and admin edits can never reintroduce source-store advertising.
+        # See catalog.description_cleaning; existing rows are covered by
+        # migration 0022 / the clean_product_descriptions command.
+        if self.description:
+            from catalog.description_cleaning import clean_product_description
+            cleaned = clean_product_description(self.description, self.name or '')
+            if cleaned != self.description:
+                self.description = cleaned
+                normalized.add('description')
+        if normalized and update_fields is not None:
+            kwargs['update_fields'] = set(update_fields) | normalized
         if self._state.adding:
             # Keep a normal autocommit product insert and its post_save image
             # jobs atomic, matching the shared import transaction.

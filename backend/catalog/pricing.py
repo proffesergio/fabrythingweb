@@ -31,13 +31,39 @@ top of the first; calling it on ``base_price`` again always reproduces the
 exact same number. See ``catalog/management/commands/apply_pricing_markup.py``
 and ``catalog/services_price_sync.py`` for the two places that matters most.
 """
-from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING, InvalidOperation
+from decimal import Decimal, ROUND_HALF_UP, ROUND_CEILING, ROUND_FLOOR, InvalidOperation
 
 from core.models import StoreConfiguration
 from django.utils import timezone
 from datetime import datetime
 
 CENTS = Decimal("0.01")
+
+
+def floor_fractional_to_five(value):
+    """Lower a fractional BDT amount to the nearest 5 taka below it.
+
+    Whole amounts pass through untouched, so 2049 stays 2049 and the rule
+    only cleans up values that were never meant to carry paisa:
+    16655.1 -> 16655, 29396.2 -> 29395, 21578.5 -> 21575.
+
+    This exists because ``apply_markup`` caps the attractive price at the
+    exact marked-up target (``min(rounded, target)``) to avoid overcharging;
+    when the attractive price is higher than the target the cap used to
+    return the raw fractional target. Every displayed price must be a whole
+    taka amount, and the owner confirmed "floor to the lower 5" as the rule.
+    """
+    if value is None:
+        return None
+    try:
+        amount = Decimal(str(value))
+        if not amount.is_finite():
+            raise ValueError('Price must be finite.')
+    except (InvalidOperation, TypeError) as exc:
+        raise ValueError('Price must be a valid decimal amount.') from exc
+    if amount == amount.to_integral_value():
+        return amount
+    return (amount / Decimal("5")).to_integral_value(rounding=ROUND_FLOOR) * Decimal("5")
 
 
 def attractive_price(value, *, currency="BDT", minimum=None):
@@ -136,8 +162,14 @@ def apply_markup(base_price, *, floor=None, percentage=None, config=None, curren
     rounded = attractive_price(target, currency=selected_currency,
                                minimum=minimum if selected_currency == 'BDT' else None)
     # Cosmetic rounding must never charge more than the configured markup.
-    # In particular, 1290 + 50 stays 1340 instead of jumping to 1399.
-    return min(rounded, target)
+    # In particular, 1290 + 50 stays 1340 instead of jumping to 1399. The cap
+    # can land on a fractional target (21578.5); BDT shelf prices are whole
+    # taka, so floor that fraction to the lower 5 (21575) instead of showing
+    # paisa on the storefront or invoice.
+    result = min(rounded, target)
+    if selected_currency == 'BDT':
+        result = floor_fractional_to_five(result)
+    return result
 
 
 def quote_supplier_price(source_price, policy, *, weight_grams=None):
@@ -336,6 +368,11 @@ def apply_markup_with_commission(base_price, *, floor=None, percentage=None, con
     minimum = base + Decimal(str(floor if floor is not None else cfg.markup_floor))
     rounded = attractive_price(price_with_comm, currency=selected_currency,
                                minimum=minimum if selected_currency == 'BDT' else None)
-    # Cosmetic rounding must never charge more than the markup + commission combined
+    # Cosmetic rounding must never charge more than the markup + commission
+    # combined. Same whole-taka floor as apply_markup: a fractional BDT cap
+    # becomes the lower 5 (21578.5 -> 21575), never a paisa price.
     target = price_with_comm
-    return min(rounded, target)
+    result = min(rounded, target)
+    if selected_currency == 'BDT':
+        result = floor_fractional_to_five(result)
+    return result

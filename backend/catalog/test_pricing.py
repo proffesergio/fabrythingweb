@@ -5,7 +5,12 @@ from decimal import Decimal
 from django.test import SimpleTestCase, TestCase
 
 from core.models import StoreConfiguration
-from catalog.pricing import apply_markup, attractive_price, markup_for, quote_supplier_price
+from accounts.models import Users
+from catalog.models import Categories, ProductVariant, Products
+from catalog.pricing import (
+    apply_markup, apply_markup_with_commission, attractive_price,
+    floor_fractional_to_five, markup_for, quote_supplier_price,
+)
 
 
 class AttractivePriceTests(SimpleTestCase):
@@ -155,3 +160,106 @@ class MarkupConfigTests(TestCase):
         cfg.save()
         cfg.refresh_from_db()
         self.assertEqual(cfg.markup_floor, Decimal("0.00"))
+
+
+class FloorFractionalPriceTests(SimpleTestCase):
+    """Owner-confirmed rule: a fractional BDT price floors to the lower 5.
+
+    Whole amounts are untouched, so this only cleans up the values that the
+    markup cap used to pass through raw (21578.5) and supplier imports that
+    carry paisa.
+    """
+
+    def test_confirmed_examples(self):
+        for raw, expected in [
+            ('21578.5', '21575'),
+            ('16655.1', '16655'),
+            ('29396.2', '29395'),
+            ('2049', '2049'),
+            ('0', '0'),
+            (None, None),
+        ]:
+            with self.subTest(raw=raw):
+                self.assertEqual(floor_fractional_to_five(raw), None if expected is None else Decimal(expected))
+
+    def test_rejects_invalid_values(self):
+        for raw in ['NaN', 'Infinity', 'bad']:
+            with self.subTest(raw=raw), self.assertRaises(ValueError):
+                floor_fractional_to_five(raw)
+
+
+class MarkupCapFloorTests(TestCase):
+    """The min(attractive, target) cap is exactly where 21578.5 leaked out."""
+
+    def test_apply_markup_floors_a_fractional_cap(self):
+        # 20950 + 3% = 21578.5; attractive rounding would charge 21599, so the
+        # cap keeps the exact target and the shelf price floors to 21575.
+        self.assertEqual(apply_markup(Decimal('20950')), Decimal('21575'))
+
+    def test_apply_markup_with_commission_floors_the_same_cap(self):
+        self.assertEqual(
+            apply_markup_with_commission(
+                Decimal('20950'), commission_type='none'),
+            Decimal('21575'),
+        )
+
+    def test_foreign_currency_keeps_the_cents(self):
+        self.assertEqual(
+            apply_markup(Decimal('20950'), currency='USD'),
+            Decimal('21578.50'),
+        )
+
+
+class ProductPriceNormalizationTests(TestCase):
+    def setUp(self):
+        self.owner = Users.objects.create_user(
+            username='pricing-owner', email='pricing@example.com',
+            password='x', role='Super Admin', country='Bangladesh')
+        self.category = Categories.objects.create(
+            name='Pricing', slug='pricing-tests', description='')
+
+    def _product(self, **overrides):
+        values = {
+            'name': 'Pricing Product', 'sku': 'PRICE-1', 'description': '',
+            'category_id': self.category,
+            'initial_buying_price': 1,
+            'initial_selling_price': 21578.5,
+            'base_price': 16655.1,
+            'discount_price': 29396.2,
+            'domain_user_id': self.owner,
+            'added_by_user_id': self.owner,
+        }
+        values.update(overrides)
+        return Products.objects.create(**values)
+
+    def test_save_floors_product_level_prices(self):
+        product = self._product()
+        product.refresh_from_db()
+        self.assertEqual(Decimal(str(product.initial_selling_price)), Decimal('21575'))
+        self.assertEqual(Decimal(str(product.base_price)), Decimal('16655'))
+        self.assertEqual(Decimal(str(product.discount_price)), Decimal('29395'))
+
+    def test_update_fields_still_normalizes(self):
+        product = self._product()
+        product.initial_selling_price = 29396.2
+        product.save(update_fields=['initial_selling_price'])
+        product.refresh_from_db()
+        self.assertEqual(Decimal(str(product.initial_selling_price)), Decimal('29395'))
+
+    def test_whole_prices_are_untouched(self):
+        product = self._product(
+            initial_selling_price=2049, base_price=1000, discount_price=1499)
+        product.refresh_from_db()
+        self.assertEqual(product.initial_selling_price, 2049)
+        self.assertEqual(product.base_price, 1000)
+        self.assertEqual(product.discount_price, 1499)
+
+    def test_manual_variant_fractional_price_is_not_normalized(self):
+        product = self._product()
+        variant = ProductVariant.objects.create(
+            product=product, sku='PRICE-1-M', price=Decimal('273.45'),
+            discount_price=Decimal('269.25'), stock_quantity=5)
+        variant.refresh_from_db()
+        self.assertEqual(variant.price, Decimal('273.45'))
+        self.assertEqual(variant.discount_price, Decimal('269.25'))
+

@@ -21,6 +21,7 @@ from django.db import transaction
 from django.utils import timezone
 from django.utils.text import slugify
 
+from catalog.description_cleaning import clean_product_description
 from catalog.models import Products, ProductVariant
 from catalog.pricing import apply_markup, quote_supplier_price
 
@@ -150,9 +151,13 @@ def seed_product_entry(entry, category, domain_user, added_by_user=None, *,
     # See catalog/pricing.py: this is the one rule every price-setting path
     # in the catalog (import, seed_store_catalog, sync_source_prices, the
     # apply_pricing_markup backfill) goes through.
+    # Fabrything rewrite at the import boundary: strip supplier promo and
+    # rebrand remaining mentions before anything is stored or used as SEO
+    # copy. Products.save() re-applies the same cleaner as a backstop.
+    cleaned_description = clean_product_description(entry.get("description") or name, name)
     defaults = {
         "name": name,
-        "description": entry.get("description") or name,
+        "description": cleaned_description,
         "specifications": entry.get("specifications") or {},
         "brand": entry.get("brand") or "",
         "gender": entry.get("gender") or "UNISEX",
@@ -179,7 +184,7 @@ def seed_product_entry(entry, category, domain_user, added_by_user=None, *,
         "domain_user_id": domain_user,
         "added_by_user_id": added_by_user,
         "seo_title": f"{name} - Fabrything",
-        "seo_description": (entry.get("description") or name)[:160],
+        "seo_description": cleaned_description[:160],
     }
     if shipping is not None:
         defaults['shipping_fee'] = Decimal(str(shipping))
