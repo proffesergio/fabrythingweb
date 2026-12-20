@@ -204,8 +204,9 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
                 color:   'text.primary',
                 position: 'relative',
             }}>
-                {/* ── Animated gradient blobs (fixed, behind everything) ── */}
-                <Box sx={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
+                {/* ── Animated gradient blobs (dark mode only; light mode stays
+                    pure white and paint-free for fast first render) ── */}
+                {darkMode && <Box sx={{ position: 'fixed', inset: 0, zIndex: 0, pointerEvents: 'none', overflow: 'hidden' }}>
                     <Box sx={{
                         position: 'absolute',
                         width: '80vmax', height: '80vmax',
@@ -236,7 +237,7 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
                             : 'radial-gradient(circle, rgba(244,114,182,0.05) 0%, transparent 65%)',
                         animation: 'blobMove3 26s ease-in-out infinite alternate',
                     }} />
-                </Box>
+                </Box>}
 
                 {/* ── Everything above blobs needs z-index ── */}
                 <Box sx={{ position: 'relative', zIndex: 1, display: 'flex', flexDirection: 'column', flex: 1 }}>
@@ -330,7 +331,7 @@ function StorefrontLayoutInner({ toggleDarkMode, darkMode }) {
 
                             {/* Center: live search (desktop) grows to fill */}
                             {!isMobile && (
-                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', maxWidth: 560 }}>
+                                <Box sx={{ flex: 1, display: 'flex', justifyContent: 'center', maxWidth: 760 }}>
                                     <LiveSearch fullWidth />
                                 </Box>
                             )}

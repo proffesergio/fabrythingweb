@@ -2,11 +2,12 @@ import React, { useEffect, useState } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import useSeo from '../useSeo';
 import {
-    Box, Container, Grid, Typography, Button, Rating, Chip, Divider,
+    Box, Container, Grid, Typography, Button, Rating, Chip,
     Tab, Tabs, IconButton, Dialog, DialogTitle, DialogContent, Paper,
     Table, TableHead, TableBody, TableRow, TableCell, Skeleton, Breadcrumbs, Alert,
+    Accordion, AccordionSummary, AccordionDetails,
 } from '@mui/material';
-import { ShoppingCart, Add, Remove, NavigateNext, LocalShipping, MedicalInformation } from '@mui/icons-material';
+import { ShoppingCart, Add, Remove, NavigateNext, LocalShipping, MedicalInformation, ExpandMore } from '@mui/icons-material';
 import { useParams, Link } from 'react-router-dom';
 import { useDispatch } from 'react-redux';
 import { addToCart } from '../../redux/reducer/cartSlice';
@@ -28,6 +29,32 @@ export function descriptionParagraphs(text) {
         .split(/\n\s*\n/)
         .map((para) => para.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim())
         .filter(Boolean);
+}
+
+// Group paragraphs into prose / heading / Q&A blocks. Scraped tech copy
+// ends with FAQ pairs ("Can the RAM be upgraded?" + "Yes. ...") that read
+// as a wall of text; pairing a short question paragraph with the following
+// answer lets the UI render them as toggling Q&A accordions instead.
+export function descriptionBlocks(text) {
+    const paras = descriptionParagraphs(text);
+    const isQuestion = (p) => p.length <= 140 && p.endsWith('?');
+    const isHeading = (p) => p.length <= 90 && !/[.!?]$/.test(p) && p.split(/\s+/).length <= 12;
+    const blocks = [];
+    for (let i = 0; i < paras.length;) {
+        const para = paras[i];
+        const next = paras[i + 1];
+        if (isQuestion(para) && next && !isQuestion(next)) {
+            blocks.push({ type: 'qa', q: para, a: next });
+            i += 2;
+        } else if (isHeading(para)) {
+            blocks.push({ type: 'heading', text: para });
+            i += 1;
+        } else {
+            blocks.push({ type: 'para', text: para });
+            i += 1;
+        }
+    }
+    return blocks;
 }
 
 export default function ProductDetail() {
@@ -195,7 +222,7 @@ export default function ProductDetail() {
     };
 
     return (
-        <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Container maxWidth={false} sx={{ py: 3, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
             {/* Breadcrumbs */}
             <Breadcrumbs aria-label="Breadcrumb" separator={<NavigateNext fontSize="small" />} sx={{ mb: 2 }}>
                 <Typography component={Link} to="/" color="inherit" sx={{ textDecoration: 'none' }}>Home</Typography>
@@ -314,23 +341,49 @@ export default function ProductDetail() {
                                 <Typography variant="caption" color="text.secondary" sx={{ display: 'block', mt: 1 }}>Delivery is added at checkout. Product-specific charges, if any, are shown there.</Typography>
                             </>}
                         </Box>
-                        {(product.description || highlights.length > 0) && <Divider sx={{ my: 3 }} />}
-                        {product.description && <Box sx={{ mb: 2 }}>
-                            <Typography variant="subtitle2" fontWeight={700} gutterBottom>Description</Typography>
-                            {descriptionParagraphs(product.description).map((para, i, arr) => (
-                                <Typography key={i} variant="body2" color="text.secondary" sx={{
-                                    lineHeight: 1.75, textAlign: 'justify', hyphens: 'auto',
-                                    overflowWrap: 'break-word', mb: i < arr.length - 1 ? 1 : 0,
-                                }}>{para}</Typography>
-                            ))}
-                        </Box>}
-                        {highlights.length > 0 && <Box>
-                            <Typography variant="subtitle2" fontWeight={700} gutterBottom>Highlights</Typography>
-                            <Box component="ul" sx={{ m: 0, pl: 2.5 }}>{highlights.map((h, i) => <Typography component="li" variant="body2" key={i} color="text.secondary" sx={{ mb: 0.5, lineHeight: 1.7 }}>{h}</Typography>)}</Box>
-                        </Box>}
                     </Paper>
                 </Grid>
             </Grid>
+
+            {/* Description lives full-width BELOW the photo/buy-panel row.
+                Previously it sat in the right column under the buy box while
+                the tall photo column left dead space beneath the thumbnails;
+                long tech copy now gets the whole page width. FAQ pairs from
+                the copy become Q&A accordions instead of wall text. */}
+            {(product.description || highlights.length > 0) && (
+                <Paper variant="outlined" sx={{ mt: 4, p: { xs: 2, md: 3.5 }, borderRadius: 2 }}>
+                    {product.description && <>
+                        <Typography variant="h6" fontWeight={700} gutterBottom>Description</Typography>
+                        {descriptionBlocks(product.description).map((block, i, arr) => {
+                            const justifySx = { lineHeight: 1.75, textAlign: 'justify', hyphens: 'auto', overflowWrap: 'break-word' };
+                            if (block.type === 'heading') {
+                                return <Typography key={i} variant="subtitle2" fontWeight={700} sx={{ mt: i > 0 ? 2 : 0, mb: 0.5 }}>{block.text}</Typography>;
+                            }
+                            if (block.type === 'qa') {
+                                const firstQA = !arr.slice(0, i).some((b) => b.type === 'qa');
+                                return (
+                                    <Box key={i}>
+                                        {firstQA && <Typography variant="subtitle2" fontWeight={700} sx={{ mt: 2.5, mb: 1 }}>Questions &amp; Answers</Typography>}
+                                        <Accordion variant="outlined" sx={{ mb: 1, '&:before': { display: 'none' } }}>
+                                            <AccordionSummary expandIcon={<ExpandMore />} sx={{ py: 0 }}>
+                                                <Typography variant="body2" fontWeight={600}>{block.q}</Typography>
+                                            </AccordionSummary>
+                                            <AccordionDetails>
+                                                <Typography variant="body2" color="text.secondary" sx={justifySx}>{block.a}</Typography>
+                                            </AccordionDetails>
+                                        </Accordion>
+                                    </Box>
+                                );
+                            }
+                            return <Typography key={i} variant="body2" color="text.secondary" sx={{ ...justifySx, mb: i < arr.length - 1 ? 1 : 0 }}>{block.text}</Typography>;
+                        })}
+                    </>}
+                    {highlights.length > 0 && <Box sx={{ mt: product.description ? 3 : 0 }}>
+                        <Typography variant="subtitle2" fontWeight={700} gutterBottom>Highlights</Typography>
+                        <Box component="ul" sx={{ m: 0, pl: 2.5 }}>{highlights.map((h, i) => <Typography component="li" variant="body2" key={i} color="text.secondary" sx={{ mb: 0.5, lineHeight: 1.7 }}>{h}</Typography>)}</Box>
+                    </Box>}
+                </Paper>
+            )}
 
             {/* Specifications, Reviews, Q&A */}
             <Paper variant="outlined" sx={{ mt: 6, borderRadius: 2, overflow: 'hidden' }}>

@@ -19,7 +19,9 @@ export function getStorefrontTheme(mode) {
                 contrastText:  '#FFFFFF',
             },
             background: {
-                default: isDark ? '#0F172A' : '#F8FAFC',
+                // Pure white canvas in light mode (AliExpress-style): the page
+                // itself carries no tint, so white cards separate via border.
+                default: isDark ? '#0F172A' : '#FFFFFF',
                 paper:   isDark ? '#1E293B' : '#FFFFFF',
             },
             text: {

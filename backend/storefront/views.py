@@ -233,10 +233,23 @@ def annotate_product_cards(qs):
         .filter(product_id=OuterRef('pk'), is_active=True)
         .order_by().values('product_id').annotate(v=Sum('stock_quantity')).values('v')
     )
+    # Units actually sold (confirmed onward, never canceled/returned). This
+    # backs the AliExpress-style "X sold" meta line on product cards; it is
+    # a real order-derived count, hidden by the UI when zero. OrderItem has
+    # no product FK (snapshot design), so the join goes through variant.
+    sold_sq = (
+        OrderItem.objects
+        .filter(variant__product_id=OuterRef('pk'))
+        .exclude(order__status__in=[Order.Status.CANCELED, Order.Status.RETURNED])
+        .exclude(order__status=Order.Status.PENDING_VERIFICATION)
+        .order_by().values('variant__product_id')
+        .annotate(v=Sum('quantity')).values('v')
+    )
     return qs.select_related('category_id').annotate(
         avg_rating=Subquery(avg_sq, output_field=FloatField()),
         n_reviews=Coalesce(Subquery(cnt_sq, output_field=IntegerField()), 0),
         stock_total=Coalesce(Subquery(stock_sq, output_field=IntegerField()), 0),
+        sold_total=Coalesce(Subquery(sold_sq, output_field=IntegerField()), 0),
     )
 
 

@@ -81,13 +81,14 @@ export default function ProductCarousel({ title, products, viewAllLink, titleCol
                     watchOverflow
                     navigation={{ prevEl: `#${prevId}`, nextEl: `#${nextId}` }}
                     freeMode={{ enabled: true, sticky: true }}
-                    spaceBetween={16}
-                    slidesPerView={1.5}
+                    spaceBetween={12}
+                    slidesPerView={2.2}
                     breakpoints={{
-                        480: { slidesPerView: 2.2 },
-                        768: { slidesPerView: 3.2 },
-                        1024: { slidesPerView: 4.2 },
-                        1280: { slidesPerView: 4.5 },
+                        480: { slidesPerView: 3.2 },
+                        768: { slidesPerView: 4.2 },
+                        1024: { slidesPerView: 5.2 },
+                        1280: { slidesPerView: 6.2 },
+                        1600: { slidesPerView: 7.2 },
                     }}
                 >
                     {products.map((product, index) => (

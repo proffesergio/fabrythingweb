@@ -52,6 +52,7 @@ class StorefrontProductListSerializer(serializers.ModelSerializer):
     category_name = serializers.SerializerMethodField()
     average_rating = serializers.SerializerMethodField()
     review_count = serializers.SerializerMethodField()
+    sold_count = serializers.SerializerMethodField()
     discount_percentage = serializers.SerializerMethodField()
     total_stock = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
@@ -71,13 +72,23 @@ class StorefrontProductListSerializer(serializers.ModelSerializer):
             'generic_name', 'strength', 'dosage_form', 'manufacturer',
             'pack_size', 'requires_prescription',
             'category_id', 'category_name',
-            'average_rating', 'review_count', 'discount_percentage',
+            'average_rating', 'review_count', 'sold_count', 'discount_percentage',
             'total_stock', 'created_at',
             'shipping_fee', 'effective_shipping_fee', 'free_shipping',
             'commission_type', 'commission_value',
             'price_rounding_type', 'fractional_rounding_enabled',
             'max_low_price_commission',
         ]
+
+    def get_sold_count(self, obj):
+        sold = getattr(obj, 'sold_total', None)
+        if sold is None and not hasattr(obj, 'sold_total'):
+            from django.db.models import Sum
+            from orders.models import Order, OrderItem
+            sold = OrderItem.objects.filter(variant__product_id=obj.id).exclude(
+                order__status__in=[Order.Status.CANCELED, Order.Status.RETURNED, Order.Status.PENDING_VERIFICATION],
+            ).aggregate(v=Sum('quantity'))['v']
+        return int(sold or 0)
 
     def get_image(self, obj):
         # BUG 1: `Products.image` stores whatever core.storage.save_file
@@ -153,7 +164,7 @@ class StorefrontProductDetailSerializer(StorefrontProductListSerializer):
             'pack_size', 'requires_prescription',
             'seo_title', 'seo_description', 'seo_keywords',
             'category_id', 'category_name',
-            'average_rating', 'review_count', 'discount_percentage',
+            'average_rating', 'review_count', 'sold_count', 'discount_percentage',
             'total_stock', 'variants',
             'rating_distribution', 'reviews', 'questions',
             'created_at',

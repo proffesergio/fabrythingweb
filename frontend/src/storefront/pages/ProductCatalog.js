@@ -230,7 +230,7 @@ export default function ProductCatalog() {
     );
 
     return (
-        <Container maxWidth="lg" sx={{ py: 3 }}>
+        <Container maxWidth={false} sx={{ py: 3, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
             {/* Header */}
             <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
                 <Box>
@@ -308,18 +308,20 @@ export default function ProductCatalog() {
                         </Box>
                     ) : (
                         <>
-                            <Grid container spacing={2}>
+                            <Box sx={{
+                                display: 'grid', gap: 1.5,
+                                gridTemplateColumns: {
+                                    xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)',
+                                    lg: 'repeat(4, 1fr)', xl: 'repeat(5, 1fr)',
+                                },
+                            }}>
                                 {products.map(product => (
-                                    <Grid item xs={6} sm={4} md={4} key={product.id}>
-                                        <ProductCard product={product} />
-                                    </Grid>
+                                    <ProductCard key={product.id} product={product} />
                                 ))}
                                 {affiliateGridItems.map(item => (
-                                    <Grid item xs={6} sm={4} md={4} key={`affiliate-${item.id}`}>
-                                        <AffiliateProductCard item={item} />
-                                    </Grid>
+                                    <AffiliateProductCard key={`affiliate-${item.id}`} item={item} />
                                 ))}
-                            </Grid>
+                            </Box>
                             {pagination.totalPages > 1 && (
                                 <Box sx={{ display: 'flex', justifyContent: 'center', mt: 4 }}>
                                     <Pagination

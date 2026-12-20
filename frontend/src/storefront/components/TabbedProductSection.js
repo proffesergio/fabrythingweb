@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Box, Typography, Tabs, Tab, Grid } from '@mui/material';
+import { Box, Typography, Tabs, Tab } from '@mui/material';
 import { TrendingUp, FiberNew, Star } from '@mui/icons-material';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import ProductCard from './ProductCard';
@@ -29,7 +29,7 @@ export default function TabbedProductSection({ trending, newArrivals, bestSeller
         >
             <Box sx={{ mb: 6 }}>
                 <Box sx={{ display: 'flex', flexDirection: { xs: 'column', sm: 'row' }, justifyContent: 'space-between', alignItems: { xs: 'flex-start', sm: 'center' }, mb: 3, gap: 2 }}>
-                    <Typography variant="h4" sx={{ fontWeight: 800 }}>
+                    <Typography variant="h5" sx={{ fontWeight: 800, fontSize: { xs: '1.3rem', md: '1.55rem' } }}>
                         Popular Products
                     </Typography>
                     <Tabs
@@ -66,21 +66,26 @@ export default function TabbedProductSection({ trending, newArrivals, bestSeller
                         exit={reduceMotion ? { opacity: 1 } : { opacity: 0, y: -15 }}
                         transition={{ duration: reduceMotion ? 0 : 0.3 }}
                     >
-                        <Grid container spacing={2}>
+                        <Box sx={{
+                            display: 'grid', gap: 1.5,
+                            gridTemplateColumns: {
+                                xs: 'repeat(2, 1fr)', sm: 'repeat(3, 1fr)', md: 'repeat(4, 1fr)',
+                                lg: 'repeat(5, 1fr)', xl: 'repeat(6, 1fr)',
+                            },
+                        }}>
                             {activeProducts.slice(0, 12).map((product, index) => (
-                                <Grid item xs={6} sm={4} md={3} key={product.id}>
-                                    <motion.div
-                                        initial={reduceMotion ? false : { opacity: 0, y: 16 }}
-                                        whileInView={{ opacity: 1, y: 0 }}
-                                        viewport={{ once: true, amount: 0.1 }}
-                                        transition={{ duration: 0.35, delay: reduceMotion ? 0 : (index % 4) * 0.06 }}
-                                        style={{ height: '100%' }}
-                                    >
-                                        <ProductCard product={product} />
-                                    </motion.div>
-                                </Grid>
+                                <motion.div
+                                    key={product.id}
+                                    initial={reduceMotion ? false : { opacity: 0, y: 16 }}
+                                    whileInView={{ opacity: 1, y: 0 }}
+                                    viewport={{ once: true, amount: 0.1 }}
+                                    transition={{ duration: 0.35, delay: reduceMotion ? 0 : (index % 6) * 0.05 }}
+                                    style={{ height: '100%' }}
+                                >
+                                    <ProductCard product={product} />
+                                </motion.div>
                             ))}
-                        </Grid>
+                        </Box>
                     </motion.div>
                 </AnimatePresence>
             </Box>

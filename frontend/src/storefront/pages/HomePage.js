@@ -32,7 +32,7 @@ export default function HomePage() {
             <HeroCarousel />
 
             {/* Trust Signals */}
-            <Container maxWidth="lg" sx={{ mt: -3, mb: 5, position: 'relative', zIndex: 1 }}>
+            <Container maxWidth={false} sx={{ mt: -3, mb: 5, position: 'relative', zIndex: 1, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <Grid container spacing={2}>
                     {trustSignals.map((signal, i) => (
                         <Grid item xs={6} md={3} key={i}>
@@ -62,7 +62,7 @@ export default function HomePage() {
             )}
 
             {/* Tabbed Products: Trending / New Arrivals / Best Sellers */}
-            <Container maxWidth="lg" id="popular-products" sx={{ scrollMarginTop: 100 }}>
+            <Container maxWidth={false} id="popular-products" sx={{ scrollMarginTop: 100, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 {loading && !data ? (
                     <Grid container spacing={2} sx={{ mb: 6 }}>
                         {[1, 2, 3, 4].map(i => (
@@ -82,7 +82,7 @@ export default function HomePage() {
                 )}
             </Container>
 
-            <Container maxWidth="lg">
+            <Container maxWidth={false} sx={{ maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <ProductCarousel
                     title="Discover More"
                     products={data?.discover_products}
@@ -93,7 +93,7 @@ export default function HomePage() {
             {/* Partner deals carousel (Rokomari) — multi-card Swiper fed by the
                 `deals` placement, the same flag that feeds /deals. The old
                 single rotating card left the section mostly empty. */}
-            <Container maxWidth="lg">
+            <Container maxWidth={false} sx={{ maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <AffiliateCarousel title="Deals from Rokomari" />
             </Container>
 
@@ -104,7 +104,7 @@ export default function HomePage() {
             <PromoBanner />
 
             {/* On Sale Carousel */}
-            <Container maxWidth="lg">
+            <Container maxWidth={false} sx={{ maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <ProductCarousel
                     title="On Sale"
                     products={data?.on_sale}
@@ -114,7 +114,7 @@ export default function HomePage() {
             </Container>
 
             {/* Top Rated Carousel */}
-            <Container maxWidth="lg">
+            <Container maxWidth={false} sx={{ maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <ProductCarousel
                     title="Top Rated"
                     products={data?.best_rated}

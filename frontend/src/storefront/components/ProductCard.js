@@ -1,6 +1,6 @@
 import React from 'react';
-import { Card, CardMedia, CardContent, Typography, Box, Rating, Button, IconButton } from '@mui/material';
-import { ShoppingCart, FavoriteBorder, Visibility } from '@mui/icons-material';
+import { Card, CardMedia, CardContent, Typography, Box, IconButton } from '@mui/material';
+import { ShoppingCart, FavoriteBorder, Star } from '@mui/icons-material';
 import { pingClick } from './AffiliateProductCard';
 import { Link, useNavigate } from 'react-router-dom';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -54,6 +54,17 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
     const showFreeDelivery = !!product.free_shipping;
     const shippingText = showFreeDelivery ? "Free delivery" : null;
 
+    // Real order-derived purchase count (backend sold_count; 0 = hidden,
+    // never fabricated). AliExpress-style compact formatting: 1.2K+ sold.
+    const soldCount = Number(product.sold_count) || 0;
+    const soldText = soldCount >= 1000
+        ? `${(soldCount / 1000).toFixed(1).replace(/\.0$/, '')}K+ sold`
+        : soldCount > 0 ? `${soldCount} sold` : null;
+    const metaParts = [
+        soldText,
+        product.average_rating > 0 ? `${Number(product.average_rating).toFixed(1)} (${product.review_count || 0})` : null,
+    ].filter(Boolean);
+
     const imageUrl = Array.isArray(product.image) && product.image.length > 0
         ? product.image[0]
         : '/placeholder.png';
@@ -93,8 +104,13 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                     overflow: 'hidden',
                     textDecoration: 'none',
                     color: 'inherit',
-                    '&:hover .quick-add': { opacity: 1, transform: 'translateY(0)' },
-                    '&:hover .card-overlay': { opacity: 1 },
+                    borderRadius: 2,
+                    bgcolor: 'background.paper',
+                    border: '1px solid',
+                    borderColor: 'divider',
+                    boxShadow: 'none',
+                    transition: 'box-shadow 0.2s ease',
+                    '&:hover': { boxShadow: 3 },
                     '&:hover .action-icons': { opacity: 1, transform: 'translateX(0)' },
                     '@media (prefers-reduced-motion: reduce)': {
                         '&, & *': { transition: 'none !important', transform: 'none !important' },
@@ -162,35 +178,19 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                         >
                             <FavoriteBorder fontSize="small" />
                         </IconButton>
-                        <IconButton
-                            size="small"
-                            onClick={(e) => { e.stopPropagation(); navigate(`/product/${product.slug}`); }}
-                            sx={(t) => ({
-                                ...actionButtonSx(t.palette.mode),
-                                '&:hover': { bgcolor: 'primary.main', color: 'white' },
-                            })}
-                        >
-                            <Visibility fontSize="small" />
-                        </IconButton>
                     </Box>
                 )}
 
-                {/* Image — flatter aspect ratio on mobile so the card doesn't run tall;
-                    unchanged on desktop. The aspect ratio lives on this wrapping Box
-                    (not the <img>) so the card's overall height is untouched; padding +
-                    object-fit: contain give partner photos (inconsistent aspect ratios,
-                    tight crops) breathing room instead of being edge-cropped by `cover`. */}
+                {/* Image — square, edge-to-edge (AliExpress pattern): no inner
+                    padding tile, so the photo itself carries the card width and
+                    the whole card stays compact. object-fit: contain inside a
+                    square still shows the whole shot; the white tile matches
+                    the white-background supplier photos in both themes. */}
                 <Box sx={{
                     position: 'relative',
                     overflow: 'hidden',
-                    aspectRatio: { xs: '1 / 1', md: '4/5' },
-                    // Explicit white, not a theme surface token: the scraped product
-                    // photos are shot on white, so the tile must stay white even in
-                    // dark mode (a dark tile would show an obvious white rectangle
-                    // around the photo). Only this tile is white; the card itself
-                    // still follows the theme.
+                    aspectRatio: '1 / 1',
                     bgcolor: '#fff',
-                    p: { xs: 1, md: 1.25 },
                 }}>
                     <CardMedia
                         component="img"
@@ -210,24 +210,45 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                         alt={product.name}
                         onError={(e) => { e.target.src = 'https://placehold.co/300x400/e2e8f0/64748b?text=No+Image'; }}
                     />
+                    {/* Cart affordance on the photo (AliExpress pattern): a
+                        circular button in the bottom-right corner replaces the
+                        full-width Add-to-Cart bar, freeing ~40px per card for
+                        denser grids. Variant/size selection still happens on
+                        the detail page, so it navigates like handleQuickAdd. */}
+                    {!isAffiliate && (
+                        <IconButton
+                            size="small"
+                            onClick={handleQuickAdd}
+                            aria-label={`View ${product.name} to add to cart`}
+                            sx={{
+                                position: 'absolute', right: 6, bottom: 6, zIndex: 2,
+                                width: 34, height: 34,
+                                bgcolor: 'rgba(255,255,255,0.95)',
+                                color: 'rgba(24,24,27,0.88)',
+                                boxShadow: 2,
+                                '&:hover': { bgcolor: 'secondary.main', color: 'white' },
+                            }}
+                        >
+                            <ShoppingCart fontSize="small" />
+                        </IconButton>
+                    )}
                 </Box>
 
-                <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: { xs: 0.25, md: 0.5 }, p: { xs: 1, md: 1.5 }, '&:last-child': { pb: { xs: 1, md: 1.5 } } }}>
+                <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0.25, p: 1, '&:last-child': { pb: 1 } }}>
                     {/* No brand/category line: it cost a full text row on every
                         card and duplicated what the detail page already shows. */}
                     {/* Clamped to 2 lines — catalog names (e.g. full laptop model strings)
                         run 60-115+ characters and would otherwise wrap to 4+ lines and
-                        stretch the card, breaking the mobile grid's row heights. */}
+                        stretch the card, breaking the mobile grid's row heights.
+                        Both lines are reserved (minHeight) so prices align
+                        across a grid row instead of floating behind 1-line titles. */}
                     <Typography component={isAffiliate ? 'span' : Link}
                         to={isAffiliate ? undefined : `/product/${product.slug}`}
                         onClick={isAffiliate ? undefined : (e) => e.stopPropagation()}
                         variant="subtitle2" sx={{
-                        fontWeight: 600, lineHeight: 1.25,
-                        // Reserve both clamped lines on every card so prices
-                        // align across a grid row instead of floating at
-                        // different heights behind one-line titles.
-                        minHeight: '2.5em',
-                        fontSize: { xs: '0.78rem', md: '0.875rem' },
+                        fontWeight: 500, lineHeight: 1.3,
+                        minHeight: '2.6em',
+                        fontSize: { xs: '0.72rem', md: '0.78rem' },
                         overflow: 'hidden', textOverflow: 'ellipsis',
                         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
                         color: 'inherit', textDecoration: 'none',
@@ -236,24 +257,31 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                         {product.name}
                     </Typography>
 
-                    {/* Fixed-height slot (rating or empty) keeps the price row
-                        at the same height on every card in a grid; without it
-                        unrated cards pulled the price up under the title. */}
-                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: '1.25rem' }}>
-                        {product.average_rating > 0 && <>
-                            <Rating value={product.average_rating} size="small" precision={0.5} readOnly />
-                            <Typography variant="caption" color="text.secondary">
-                                ({product.review_count})
+                    {/* One dense AliExpress-style meta line: "1.2K+ sold | ★4.8 (33)".
+                        Real signals only (backend sold_count + review rating);
+                        shown parts are omitted when they have no data, and the
+                        fixed-height slot keeps prices aligned across the row. */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.4, minHeight: '1.05rem', overflow: 'hidden', whiteSpace: 'nowrap' }}>
+                        {metaParts.length > 0 && (
+                            <Typography variant="caption" color="text.secondary" sx={{ fontSize: '0.68rem', lineHeight: 1.2, display: 'flex', alignItems: 'center', gap: 0.4 }}>
+                                {soldText && <span>{soldText}</span>}
+                                {soldText && product.average_rating > 0 && <span aria-hidden>|</span>}
+                                {product.average_rating > 0 && (
+                                    <Box component="span" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.15 }}>
+                                        <Star sx={{ fontSize: '0.72rem', color: '#f5a623' }} />
+                                        {metaParts[metaParts.length - 1]}
+                                    </Box>
+                                )}
                             </Typography>
-                        </>}
+                        )}
                     </Box>
 
-                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 0.5 }}>
-                        <Typography variant="h6" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', md: '1.1rem' }, color: hasDiscount ? 'secondary.main' : 'text.primary' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 0.6 }}>
+                        <Typography sx={{ fontWeight: 800, fontSize: { xs: '0.95rem', md: '1.05rem' }, lineHeight: 1.15, color: 'text.primary' }}>
                             {taka(price)}
                         </Typography>
                         {hasDiscount && (
-                            <Typography variant="body2" sx={{ textDecoration: 'line-through', color: 'text.secondary', fontSize: '0.85rem' }}>
+                            <Typography sx={{ textDecoration: 'line-through', color: 'text.secondary', fontSize: '0.72rem' }}>
                                 {taka(product.initial_selling_price)}
                             </Typography>
                         )}
@@ -279,34 +307,6 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                     )}
                 </CardContent>
 
-                {/* Quick-add is a hover affordance on desktop. On mobile there's no
-                    hover state to reveal it, so it would just sit permanently visible,
-                    reserving ~40px of card height for a button that duplicates
-                    "tap the card" (which already routes to the product page). Dropping
-                    it from the mobile layout is most of what buys back the 2-cards-per-
-                    screen target; tapping the card is still the way to act on it.
-                    Skipped entirely for affiliate items -- there's no cart to add to,
-                    the whole card is already the partner link. */}
-                {!isAffiliate && (
-                    <Button
-                        className="quick-add"
-                        size="small"
-                        variant="contained"
-                        color="secondary"
-                        startIcon={<ShoppingCart fontSize="small" />}
-                        onClick={handleQuickAdd}
-                        sx={{
-                            display: { xs: 'none', md: 'flex' },
-                            mx: 1.5, mb: 1.5,
-                            opacity: { md: 0 },
-                            transform: { md: 'translateY(10px)' },
-                            transition: 'all 0.3s ease',
-                            fontWeight: 600,
-                        }}
-                    >
-                        Add to Cart
-                    </Button>
-                )}
             </Card>
         </motion.div>
     );
