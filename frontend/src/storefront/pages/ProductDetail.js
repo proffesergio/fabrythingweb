@@ -17,6 +17,19 @@ import { SUPPORT } from './legal/content';
 import { taka } from '../format';
 import { trackViewItem, trackAddToCart } from '../../utils/analytics';
 
+// Backend descriptions now arrive as blank-line-separated paragraphs
+// (catalog/description_cleaning.py); legacy rows use single newlines, which
+// are scrape wraps, not paragraph breaks. Normalise both shapes here so
+// the detail page never renders a wall of text or blank gaps: split on
+// blank lines, join wrapped lines with a space, drop empties.
+export function descriptionParagraphs(text) {
+    if (!text) return [];
+    return String(text)
+        .split(/\n\s*\n/)
+        .map((para) => para.replace(/\s*\n\s*/g, ' ').replace(/\s+/g, ' ').trim())
+        .filter(Boolean);
+}
+
 export default function ProductDetail() {
     const { slug } = useParams();
     const [product, setProduct] = useState(null);
@@ -304,7 +317,12 @@ export default function ProductDetail() {
                         {(product.description || highlights.length > 0) && <Divider sx={{ my: 3 }} />}
                         {product.description && <Box sx={{ mb: 2 }}>
                             <Typography variant="subtitle2" fontWeight={700} gutterBottom>Description</Typography>
-                            <Typography variant="body2" color="text.secondary" sx={{ lineHeight: 1.8, whiteSpace: 'pre-line' }}>{product.description}</Typography>
+                            {descriptionParagraphs(product.description).map((para, i, arr) => (
+                                <Typography key={i} variant="body2" color="text.secondary" sx={{
+                                    lineHeight: 1.75, textAlign: 'justify', hyphens: 'auto',
+                                    overflowWrap: 'break-word', mb: i < arr.length - 1 ? 1 : 0,
+                                }}>{para}</Typography>
+                            ))}
                         </Box>}
                         {highlights.length > 0 && <Box>
                             <Typography variant="subtitle2" fontWeight={700} gutterBottom>Highlights</Typography>

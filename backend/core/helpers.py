@@ -205,6 +205,28 @@ def renderResponse(data,message,status=200):
         else:
             return Response({'errors':[data],'message':message},status=status)
         
+class PublicCacheMixin:
+    """Edge-cache successful public GETs (catalog/config/search surfaces).
+
+    Without this, every shopper *and crawler* hit runs Django + Postgres and
+    burns Vercel CDN/function quota. `s-maxage` lets the shared CDN cache
+    serve repeat hits for 5 minutes; browsers revalidate (`max-age=0`) so a
+    logged-in session is never shown a stale private response. Only apply to
+    AllowAny endpoints whose payload does not depend on the caller. Pair
+    with `authentication_classes = []` on the view: DRF's default session
+    auth makes the response `Vary: Cookie`, which shared caches (Vercel
+    edge included) refuse to store.
+    """
+
+    def finalize_response(self, request, response, *args, **kwargs):
+        response = super().finalize_response(request, response, *args, **kwargs)
+        if request.method == 'GET' and 200 <= response.status_code < 300:
+            response['Cache-Control'] = (
+                'public, max-age=0, s-maxage=300, stale-while-revalidate=600'
+            )
+        return response
+
+
 def parseDictToList(data):
     values=[]
     for key,value in data.items():

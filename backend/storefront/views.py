@@ -20,7 +20,7 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from accounts.models import UserShippingAddress, Users
 from catalog.category_tree import descendant_category_ids
 from catalog.models import Categories, ProductQuestions, ProductReviews, Products, ProductVariant
-from core.helpers import CommonListAPIMixin, CustomPageNumberPagination, renderResponse, resolves_to_orderable_field
+from core.helpers import CommonListAPIMixin, CustomPageNumberPagination, PublicCacheMixin, renderResponse, resolves_to_orderable_field
 from core.models import StoreConfiguration
 from orders.models import Order, OrderItem
 from orders.invoice_pdf import build_invoice_pdf
@@ -62,9 +62,10 @@ def issue_tokens(user):
 # ─── Store config (public) ───────────────────────────────────────────────────
 
 
-class StoreConfigView(APIView):
+class StoreConfigView(PublicCacheMixin, APIView):
     """Public store settings so the frontend renders the authoritative shipping rate."""
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         cfg = StoreConfiguration.get_solo()
@@ -95,9 +96,10 @@ class StoreConfigView(APIView):
 # ─── Public catalog ──────────────────────────────────────────────────────────
 
 
-class PublicCategoryListView(generics.ListAPIView):
+class PublicCategoryListView(PublicCacheMixin, generics.ListAPIView):
     serializer_class = StorefrontCategorySerializer
     permission_classes = [AllowAny]
+    authentication_classes = []
     pagination_class = None
 
     def get_queryset(self):
@@ -108,7 +110,7 @@ class PublicCategoryListView(generics.ListAPIView):
         return renderResponse(data=serializer.data, message='Categories retrieved successfully')
 
 
-class PublicProductListView(generics.ListAPIView):
+class PublicProductListView(PublicCacheMixin, generics.ListAPIView):
     serializer_class = StorefrontProductListSerializer
     permission_classes = [AllowAny]
     pagination_class = CustomPageNumberPagination
@@ -181,8 +183,9 @@ class PublicProductListView(generics.ListAPIView):
         return super().list(request, *args, **kwargs)
 
 
-class PublicProductDetailView(APIView):
+class PublicProductDetailView(PublicCacheMixin, APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, slug):
         product = Products.objects.filter(slug=slug, status='ACTIVE').first()
@@ -237,8 +240,9 @@ def annotate_product_cards(qs):
     )
 
 
-class PublicHomepageView(APIView):
+class PublicHomepageView(PublicCacheMixin, APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         categories = Categories.objects.filter(parent_id__isnull=True).order_by('display_order')[:8]

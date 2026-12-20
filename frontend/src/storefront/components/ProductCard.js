@@ -183,14 +183,14 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                 <Box sx={{
                     position: 'relative',
                     overflow: 'hidden',
-                    aspectRatio: { xs: '1 / 1', md: '3/4' },
+                    aspectRatio: { xs: '1 / 1', md: '4/5' },
                     // Explicit white, not a theme surface token: the scraped product
                     // photos are shot on white, so the tile must stay white even in
                     // dark mode (a dark tile would show an obvious white rectangle
                     // around the photo). Only this tile is white; the card itself
                     // still follows the theme.
                     bgcolor: '#fff',
-                    p: { xs: 1.5, md: 2 },
+                    p: { xs: 1, md: 1.25 },
                 }}>
                     <CardMedia
                         component="img"
@@ -213,9 +213,8 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                 </Box>
 
                 <CardContent sx={{ flex: 1, display: 'flex', flexDirection: 'column', gap: { xs: 0.25, md: 0.5 }, p: { xs: 1, md: 1.5 }, '&:last-child': { pb: { xs: 1, md: 1.5 } } }}>
-                    <Typography variant="body2" color="text.secondary" sx={{ fontSize: { xs: '0.62rem', md: '0.7rem' }, textTransform: 'uppercase', letterSpacing: '0.5px' }}>
-                        {product.brand || product.category_name}
-                    </Typography>
+                    {/* No brand/category line: it cost a full text row on every
+                        card and duplicated what the detail page already shows. */}
                     {/* Clamped to 2 lines — catalog names (e.g. full laptop model strings)
                         run 60-115+ characters and would otherwise wrap to 4+ lines and
                         stretch the card, breaking the mobile grid's row heights. */}
@@ -224,6 +223,10 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                         onClick={isAffiliate ? undefined : (e) => e.stopPropagation()}
                         variant="subtitle2" sx={{
                         fontWeight: 600, lineHeight: 1.25,
+                        // Reserve both clamped lines on every card so prices
+                        // align across a grid row instead of floating at
+                        // different heights behind one-line titles.
+                        minHeight: '2.5em',
                         fontSize: { xs: '0.78rem', md: '0.875rem' },
                         overflow: 'hidden', textOverflow: 'ellipsis',
                         display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical',
@@ -233,16 +236,19 @@ export default function ProductCard({ product, showFlashBadge, affiliate = null 
                         {product.name}
                     </Typography>
 
-                    {product.average_rating > 0 && (
-                        <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5 }}>
+                    {/* Fixed-height slot (rating or empty) keeps the price row
+                        at the same height on every card in a grid; without it
+                        unrated cards pulled the price up under the title. */}
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.5, minHeight: '1.25rem' }}>
+                        {product.average_rating > 0 && <>
                             <Rating value={product.average_rating} size="small" precision={0.5} readOnly />
                             <Typography variant="caption" color="text.secondary">
                                 ({product.review_count})
                             </Typography>
-                        </Box>
-                    )}
+                        </>}
+                    </Box>
 
-                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 'auto' }}>
+                    <Box sx={{ display: 'flex', alignItems: 'baseline', gap: 1, mt: 0.5 }}>
                         <Typography variant="h6" sx={{ fontWeight: 700, fontSize: { xs: '0.95rem', md: '1.1rem' }, color: hasDiscount ? 'secondary.main' : 'text.primary' }}>
                             {taka(price)}
                         </Typography>

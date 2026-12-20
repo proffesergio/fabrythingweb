@@ -19,7 +19,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from core.helpers import renderResponse
+from core.helpers import PublicCacheMixin, renderResponse
 
 from .models import AmazonPick
 from .permissions import IsPlatformStaff
@@ -27,8 +27,9 @@ from .serializers_amazon import AmazonPickAdminSerializer, AmazonPickPublicSeria
 from .services_amazon import AmazonFetchError, fetch_amazon_product, rehost_amazon_images
 
 
-class PublicAmazonPickListView(APIView):
+class PublicAmazonPickListView(PublicCacheMixin, APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         picks = AmazonPick.objects.active()
@@ -37,8 +38,9 @@ class PublicAmazonPickListView(APIView):
         return renderResponse(data=data, message="Amazon picks retrieved")
 
 
-class PublicAmazonPickDetailView(APIView):
+class PublicAmazonPickDetailView(PublicCacheMixin, APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request, slug):
         pick = get_object_or_404(AmazonPick.objects.active(), slug=slug)

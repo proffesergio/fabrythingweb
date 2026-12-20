@@ -15,15 +15,16 @@ from rest_framework.permissions import AllowAny
 from rest_framework.views import APIView
 from rest_framework_simplejwt.authentication import JWTAuthentication
 
-from core.helpers import renderResponse
+from core.helpers import PublicCacheMixin, renderResponse
 
 from .models import Banner
 from .permissions import IsPlatformStaff
 from .serializers import BannerAdminSerializer, BannerPublicSerializer
 
 
-class PublicBannerListView(APIView):
+class PublicBannerListView(PublicCacheMixin, APIView):
     permission_classes = [AllowAny]
+    authentication_classes = []
 
     def get(self, request):
         banners = Banner.objects.active().select_related('cta_product')
