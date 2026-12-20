@@ -109,6 +109,17 @@ class StoreConfiguration(models.Model):
                   "a DGDA licence is in hand -- every requires_prescription product is "
                   "blocked at checkout while this is False, regardless of any other setting.",
     )
+    # ── Invoice branding ──
+    # The PDF ships with Noto Sans Bengali + Noto Sans and uses those unless
+    # the owner uploads a preferred Unicode font here. Bytes live in the DB
+    # (not the serverless filesystem) for the same reason ImageBlob does:
+    # Render's disk is wiped on every deploy. 4 MB cap is enforced by the
+    # upload view; these fields are never exposed on the public config.
+    invoice_font_regular = models.BinaryField(null=True, blank=True, editable=False)
+    invoice_font_regular_name = models.CharField(max_length=255, blank=True, default="")
+    invoice_font_bold = models.BinaryField(null=True, blank=True, editable=False)
+    invoice_font_bold_name = models.CharField(max_length=255, blank=True, default="")
+    invoice_font_updated_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)
 
     class Meta:

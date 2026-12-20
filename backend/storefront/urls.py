@@ -101,6 +101,9 @@ def affiliate_routes(public, click, admin, suffix=''):
     ]
 
 
+from orders.invoice_font_views import InvoiceFontSettingsView
+
+
 urlpatterns = [
     path('', include('storeops.urls')),
     path('documents/home/', store_document, name='store-home-document'),
@@ -149,6 +152,7 @@ urlpatterns = [
     path('admin/orders/', AdminOrderListView.as_view(), name='admin_orders'),
     path('admin/orders/<int:pk>/', AdminOrderDetailView.as_view(), name='admin_order_detail'),
     path('admin/orders/<int:pk>/invoice/', AdminOrderInvoiceView.as_view(), name='admin_order_invoice'),
+    path('admin/invoice-font/', InvoiceFontSettingsView.as_view(), name='admin_invoice_font'),
     path('admin/banners/', AdminBannerListCreateView.as_view(), name='admin_banners'),
     path('admin/banners/reorder/', AdminBannerReorderView.as_view(), name='admin_banners_reorder'),
     path('admin/banners/<int:pk>/', AdminBannerDetailView.as_view(), name='admin_banner_detail'),

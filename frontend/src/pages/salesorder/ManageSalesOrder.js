@@ -7,6 +7,7 @@ import {
 import { Search, Close, Download } from '@mui/icons-material';
 import useApi from '../../hooks/APIHandler';
 import { toast } from 'react-toastify';
+import { InvoiceFontButton } from './InvoiceFontControl';
 
 // COD Order lifecycle (matches orders.models.Order.Status).
 const FLOW = ['PENDING_VERIFICATION', 'CONFIRMED', 'OUT_FOR_DELIVERY', 'DELIVERED'];
@@ -98,7 +99,10 @@ const ManageSalesOrder = () => {
 
     return (
         <Box>
-            <Typography variant="h5" fontWeight={800} gutterBottom>Store Orders</Typography>
+            <Stack direction="row" alignItems="center" justifyContent="space-between" sx={{ mb: 1 }}>
+                <Typography variant="h5" fontWeight={800}>Store Orders</Typography>
+                <InvoiceFontButton />
+            </Stack>
 
             <Card sx={{ mb: 2 }}>
                 <Box sx={{ p: 2, pb: 0 }}>
