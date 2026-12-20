@@ -27,7 +27,7 @@ class AdConfigAdmin(admin.ModelAdmin):
                        "slot_adsterra_468x60", "slot_adsterra_728x90",
                        "slot_adsterra_native", "slot_adsterra_popunder"),
         }),
-        ("HilltopAds formats", {
+        ("HilltopAds formats (retired)", {
             "fields": ("hilltop_multibanner_enabled", "hilltop_multibanner_url",
                        "hilltop_inpage_enabled", "hilltop_inpage_url",
                        "hilltop_inpage_delay_ms",
@@ -35,6 +35,10 @@ class AdConfigAdmin(admin.ModelAdmin):
                        "hilltop_video_delay_ms",
                        "hilltop_popup_enabled", "hilltop_popup_url",
                        "hilltop_popup_frequency", "hilltop_include_blog"),
+        }),
+        ("News headline popup", {
+            "fields": ("news_popup_enabled", "news_popup_delay_seconds",
+                       "news_popup_frequency"),
         }),
         ("Placement switches — home", {
             "fields": ("placement_home_leaderboard", "placement_home_infeed",
@@ -48,7 +52,7 @@ class AdConfigAdmin(admin.ModelAdmin):
         ("Placement switches — article", {
             "fields": ("placement_article_top", "placement_article_inarticle",
                        "placement_article_sidebar", "placement_article_multiplex",
-                       "placement_article_related"),
+                       "placement_article_related", "placement_news_popup"),
         }),
         ("Density / legacy switches", {
             "fields": ("mobile_sidebar_enabled", "auto_ads_low_sitewide",

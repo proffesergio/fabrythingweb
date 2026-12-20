@@ -148,10 +148,14 @@ export default function NobleSeekDetailPage() {
             </Box>
           )}
 
+          {/* High-viewability rectangle directly after the lead image. It
+              replaces the old below-the-fold duplicate so each article keeps
+              one leaderboard + one rectangle in the reading column. */}
+          <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="article_inarticle" label="In-Article Medium Rectangle" />
+
           <Box className="ns-sans" sx={{ '& img': { maxWidth: '100%', borderRadius: 0 }, '& h2': { mt: 3, fontSize: '1.3rem', fontFamily: "'Noto Serif Bengali', serif", fontWeight: 800 }, '& p': { lineHeight: 1.95, mb: 1.75, fontSize: '1.05rem', color: '#222' }, '& ul': { lineHeight: 1.9 } }}>
             <InArticleBody html={article.body_html} slots={slots} dropCap />
           </Box>
-          <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="article_inarticle" label="In-Article Medium Rectangle" />
 
           {article.tags?.length > 0 && (
             <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 3 }}>

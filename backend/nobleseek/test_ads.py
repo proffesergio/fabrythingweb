@@ -2,8 +2,9 @@
 and Django-admin reachability.
 
 The frontend gates every ad slot on both a network master switch and a
-placement switch, so these tests pin that a fresh singleton exposes all of
-them as enabled (the pre-admin behaviour) and that a staff save round-trips.
+placement switch, so these tests pin the shipped defaults (AdSense/Adsterra
+on, retired Hilltop off, the 30-second news popup on) and that a staff save
+round-trips.
 """
 from django.contrib import admin
 from django.test import TestCase
@@ -23,12 +24,13 @@ class AdConfigPublicTests(TestCase):
         self.assertEqual(response.status_code, 200, response.content[:300])
         data = response.data["data"]
 
-        # Every network switch defaults to the pre-admin behaviour: ads that
-        # already ran are never hidden by shipping this feature.
+        # Adsterra remains the live network; HilltopAds was rejected and now
+        # starts off (its format fields stay for future reuse).
         self.assertTrue(data["adsense_enabled"])
         self.assertTrue(data["adsterra_enabled"])
-        self.assertTrue(data["hilltop_enabled"])
-        # All four Hilltop formats stay on by default, including the popup.
+        self.assertFalse(data["hilltop_enabled"])
+        # Hilltop's per-format switches are retained but inert while the
+        # master switch is off.
         self.assertTrue(data["hilltop_multibanner_enabled"])
         self.assertTrue(data["hilltop_inpage_enabled"])
         self.assertTrue(data["hilltop_video_enabled"])
@@ -39,6 +41,11 @@ class AdConfigPublicTests(TestCase):
         self.assertEqual(data["hilltop_video_delay_ms"], 2500)
         self.assertEqual(data["hilltop_popup_frequency"], "session")
         self.assertFalse(data["hilltop_include_blog"])
+        # The editorial dwell popup ships on with the requested 30s delay.
+        self.assertTrue(data["news_popup_enabled"])
+        self.assertEqual(data["news_popup_delay_seconds"], 30)
+        self.assertEqual(data["news_popup_frequency"], "session")
+        self.assertTrue(data["placement_news_popup"])
         # Placement switches are all enabled so no surface is silently lost.
         for field in AdConfigSerializerPlacementFields:
             self.assertTrue(data[field], field)
@@ -69,6 +76,7 @@ AdConfigSerializerPlacementFields = [
     "placement_article_top", "placement_article_inarticle",
     "placement_article_sidebar", "placement_article_multiplex",
     "placement_article_related",
+    "placement_news_popup",
 ]
 
 
@@ -84,25 +92,34 @@ class AdConfigAdminApiTests(TestCase):
     def put(self, payload):
         return self.client.put(BASE + "admin/ad-config/", payload, format="json")
 
-    def test_staff_can_toggle_networks_placements_and_hilltop_formats(self):
+    def test_staff_can_toggle_networks_placements_and_popup(self):
         response = self.put({
             "adsterra_enabled": False,
             "placement_article_related": False,
-            "hilltop_popup_frequency": "day",
-            "hilltop_include_blog": True,
-            "hilltop_inpage_delay_ms": 15000,
-            "hilltop_video_enabled": False,
+            "news_popup_enabled": False,
+            "placement_news_popup": False,
+            "news_popup_delay_seconds": 45,
+            "news_popup_frequency": "day",
             "mobile_sidebar_enabled": True,
         })
         self.assertEqual(response.status_code, 200, response.content[:500])
         cfg = AdConfig.get_solo()
         self.assertFalse(cfg.adsterra_enabled)
         self.assertFalse(cfg.placement_article_related)
-        self.assertEqual(cfg.hilltop_popup_frequency, "day")
-        self.assertTrue(cfg.hilltop_include_blog)
-        self.assertEqual(cfg.hilltop_inpage_delay_ms, 15000)
-        self.assertFalse(cfg.hilltop_video_enabled)
+        self.assertFalse(cfg.news_popup_enabled)
+        self.assertFalse(cfg.placement_news_popup)
+        self.assertEqual(cfg.news_popup_delay_seconds, 45)
+        self.assertEqual(cfg.news_popup_frequency, "day")
         self.assertTrue(cfg.mobile_sidebar_enabled)
+
+    def test_popup_delay_and_frequency_are_bounded(self):
+        for value in (4, 301, 0):
+            response = self.put({"news_popup_delay_seconds": value})
+            self.assertEqual(response.status_code, 400, value)
+        self.assertEqual(self.put({"news_popup_delay_seconds": 5}).status_code, 200)
+        self.assertEqual(self.put({"news_popup_delay_seconds": 300}).status_code, 200)
+        self.assertEqual(
+            self.put({"news_popup_frequency": "hourly"}).status_code, 400)
 
     def test_partial_put_keeps_other_fields(self):
         AdConfig.get_solo()

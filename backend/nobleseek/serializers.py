@@ -171,6 +171,9 @@ class AdConfigSerializer(serializers.ModelSerializer):
             "hilltop_video_delay_ms",
             "hilltop_popup_enabled", "hilltop_popup_url",
             "hilltop_popup_frequency", "hilltop_include_blog",
+            # Dwell-triggered editorial popup
+            "news_popup_enabled", "news_popup_delay_seconds",
+            "news_popup_frequency",
             # Placement switches
             "placement_home_leaderboard", "placement_home_infeed",
             "placement_home_sidebar", "placement_home_promo",
@@ -179,7 +182,7 @@ class AdConfigSerializer(serializers.ModelSerializer):
             "placement_list_multiplex",
             "placement_article_top", "placement_article_inarticle",
             "placement_article_sidebar", "placement_article_multiplex",
-            "placement_article_related",
+            "placement_article_related", "placement_news_popup",
             # Density
             "mobile_sidebar_enabled", "auto_ads_low_sitewide",
             "news_detail_max_ads", "shop_ads_enabled",
@@ -197,6 +200,12 @@ class AdConfigSerializer(serializers.ModelSerializer):
         if value > 60000:
             raise serializers.ValidationError(
                 "Keep the video delay at or below 60 seconds.")
+        return value
+
+    def validate_news_popup_delay_seconds(self, value):
+        if not 5 <= value <= 300:
+            raise serializers.ValidationError(
+                "Keep the news popup delay between 5 and 300 seconds.")
         return value
 
 

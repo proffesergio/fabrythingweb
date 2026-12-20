@@ -136,6 +136,10 @@ export default function AdSlotAdsterra({
         <span style={{ fontSize: 9, letterSpacing: '0.14em', textTransform: 'uppercase', color: '#94a3b8' }}>Advertisement</span>
       )}
       {visible && (
+        // Adsterra creatives sometimes navigate the top window on a click;
+        // without `allow-top-navigation-by-user-activation` the sandbox
+        // silently swallows those clicks (the units displayed but never
+        // earned a click). Only a real user gesture can navigate.
         <iframe
           key={`${key}-${activeSize}`}
           title={`${label} advertisement`}
@@ -144,7 +148,7 @@ export default function AdSlotAdsterra({
           height={height}
           scrolling="no"
           frameBorder="0"
-          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
+          sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox allow-top-navigation-by-user-activation allow-forms"
           referrerPolicy="no-referrer-when-downgrade"
           style={{ display: 'block', border: 0, width, height, maxWidth: '100%', background: 'transparent' }}
         />

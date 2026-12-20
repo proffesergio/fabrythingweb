@@ -205,7 +205,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
                         <AdSlot placement="leaderboard" placementKey={i === 1 ? 'list_infeed' : 'list_multiplex'} slot={i === 1 ? adConfig.slot_inarticle_1 : adConfig.slot_multiplex} format="auto" minHeight={100} />
                       </Grid>
                     )}
-                    {(i === 3 || i === 11) && (
+                    {(i === 1 || i === 7) && (
                       <Grid item xs={12}>
                         <AdSlotAdsterra slotId={adConfig.slot_adsterra_300x250} size="300x250" placement="in-article" placementKey="list_infeed" label="In-Feed Medium Rectangle" />
                       </Grid>
@@ -235,6 +235,7 @@ function ListingView({ category, search, cats, initialPage = 1 }) {
             <MostRead latest={items} />
             <FacebookFollow />
             {adConfig.slot_sidebar && <AdSlot placement="sidebar" placementKey="list_sidebar" slot={adConfig.slot_sidebar} format="auto" minHeight={250} />}
+            <AdSlotAdsterra slotId={adConfig.slot_adsterra_160x600} size="160x600" placement="sidebar" placementKey="list_sidebar" label="Section Sidebar Skyscraper" />
           </Box>
         </Grid>
       </Grid>

@@ -255,7 +255,8 @@ class AdConfig(models.Model):
     adsterra_enabled = models.BooleanField(
         default=True, help_text="Master switch for every Adsterra iframe slot.")
     hilltop_enabled = models.BooleanField(
-        default=True, help_text="Master switch for all HilltopAds formats.")
+        default=False,
+        help_text="Retired network (traffic rejected). Kept for future reuse; new sites start off.")
     adsterra_frame_url = models.CharField(
         max_length=300, blank=True, default="",
         help_text="Optional override for the Adsterra wrapper endpoint. Leave blank to use the bundled API URL.")
@@ -307,6 +308,18 @@ class AdConfig(models.Model):
     hilltop_include_blog = models.BooleanField(
         default=False, help_text="Also run HilltopAds on /blog editorial pages (off = /nobleseek only).")
 
+    # ── Dwell-triggered news popup (editorial pages only) ──
+    news_popup_enabled = models.BooleanField(
+        default=True,
+        help_text="Dismissible popup with the latest headline and an ad after a dwell delay.")
+    news_popup_delay_seconds = models.PositiveIntegerField(
+        default=30,
+        help_text="Seconds of active-tab dwell before the popup appears (5-300).")
+    news_popup_frequency = models.CharField(
+        max_length=16, default="session",
+        choices=[("session", "Once per browser session"),
+                 ("day", "Once per calendar day")])
+
     # ── Placement switches (network-neutral) ──
     placement_home_leaderboard = models.BooleanField(default=True)
     placement_home_infeed = models.BooleanField(default=True)
@@ -322,6 +335,7 @@ class AdConfig(models.Model):
     placement_article_sidebar = models.BooleanField(default=True)
     placement_article_multiplex = models.BooleanField(default=True)
     placement_article_related = models.BooleanField(default=True)
+    placement_news_popup = models.BooleanField(default=True)
 
     # ── Density switches ──
     mobile_sidebar_enabled = models.BooleanField(
