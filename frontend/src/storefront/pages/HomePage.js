@@ -3,7 +3,6 @@ import { Box, Container, Typography, Grid, Card, Skeleton } from '@mui/material'
 import { LocalShipping, Payment, Verified, Support } from '@mui/icons-material';
 import { motion, useReducedMotion } from 'framer-motion';
 import useCachedApi from '../../hooks/useCachedApi';
-import HeroCarousel from '../components/HeroCarousel';
 import ProductSpotlight from '../components/ProductSpotlight';
 import FlashSaleSection from '../components/FlashSaleSection';
 import TabbedProductSection from '../components/TabbedProductSection';
@@ -28,11 +27,12 @@ export default function HomePage() {
 
     return (
         <Box>
-            {/* Hero Banner Carousel */}
-            <HeroCarousel />
+            {/* Hero banner removed for now: the 1.4MB desktop artwork was the
+                dominant mobile LCP cost. Re-enable by rendering <HeroCarousel />
+                here once a mobile-sized banner variant exists. */}
 
             {/* Trust Signals */}
-            <Container maxWidth={false} sx={{ mt: -3, mb: 5, position: 'relative', zIndex: 1, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
+            <Container maxWidth={false} sx={{ mt: 3, mb: 5, position: 'relative', zIndex: 1, maxWidth: { xl: 1680 }, px: { xs: 1.5, sm: 2, lg: 3 } }}>
                 <Grid container spacing={2}>
                     {trustSignals.map((signal, i) => (
                         <Grid item xs={6} md={3} key={i}>

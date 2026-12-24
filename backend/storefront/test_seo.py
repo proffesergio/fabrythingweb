@@ -42,7 +42,7 @@ class SitemapTests(TestCase):
         self.assertEqual(response['Content-Type'], 'application/xml')
         self.assertEqual(
             response['Cache-Control'],
-            'public, max-age=0, s-maxage=300, stale-while-revalidate=60',
+            'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600',
         )
 
     def test_lists_published_articles_but_not_drafts_or_scheduled_articles(self):

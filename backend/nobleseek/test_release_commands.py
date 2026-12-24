@@ -35,7 +35,7 @@ class NewsXmlSitemapTests(TestCase):
         response = self.client.get("/api/store/nobleseek/sitemap.xml", HTTP_HOST="backend.example.com")
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response["Content-Type"], "application/xml")
-        self.assertIn("s-maxage=300", response["Cache-Control"])
+        self.assertIn("s-maxage=3600", response["Cache-Control"])
         root = ElementTree.fromstring(response.content)
         self.assertEqual(root.tag, "{" + NS["s"] + "}urlset")
         locations = {node.text for node in root.findall("s:url/s:loc", NS)}

@@ -37,5 +37,5 @@ def sitemap(request):
         SubElement(item, 'loc').text = canonical
         SubElement(item, 'lastmod').text = article.updated_at.date().isoformat()
     response = HttpResponse(tostring(root, encoding='utf-8', xml_declaration=True), content_type='application/xml')
-    response['Cache-Control'] = 'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
+    response['Cache-Control'] = 'public, max-age=0, s-maxage=3600, stale-while-revalidate=3600'
     return response

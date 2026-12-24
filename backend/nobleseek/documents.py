@@ -80,6 +80,6 @@ def news_document(request, slug=None):
                        following=page_url(page + 1) if len(batch) > 12 else None,
                        categories=NewsCategory.objects.filter(is_active=True, articles__in=visible_news()).distinct())
     response = render(request, "nobleseek/document.html", context)
-    response["Cache-Control"] = "public, max-age=0, s-maxage=300, stale-while-revalidate=60"
+    response["Cache-Control"] = "public, max-age=0, s-maxage=600, stale-while-revalidate=3600"
     response["X-Content-Type-Options"] = "nosniff"
     return response

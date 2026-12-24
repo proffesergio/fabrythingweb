@@ -210,8 +210,10 @@ class PublicCacheMixin:
 
     Without this, every shopper *and crawler* hit runs Django + Postgres and
     burns Vercel CDN/function quota. `s-maxage` lets the shared CDN cache
-    serve repeat hits for 5 minutes; browsers revalidate (`max-age=0`) so a
-    logged-in session is never shown a stale private response. Only apply to
+    serve repeat hits for 1 hour (stale-while-revalidate for a day absorbs
+    bot bursts without hammering the origin); browsers revalidate
+    (`max-age=0`) so a logged-in session is never shown a stale private
+    response. Only apply to
     AllowAny endpoints whose payload does not depend on the caller. Pair
     with `authentication_classes = []` on the view: DRF's default session
     auth makes the response `Vary: Cookie`, which shared caches (Vercel
@@ -222,7 +224,7 @@ class PublicCacheMixin:
         response = super().finalize_response(request, response, *args, **kwargs)
         if request.method == 'GET' and 200 <= response.status_code < 300:
             response['Cache-Control'] = (
-                'public, max-age=0, s-maxage=300, stale-while-revalidate=600'
+                'public, max-age=0, s-maxage=3600, stale-while-revalidate=86400'
             )
         return response
 

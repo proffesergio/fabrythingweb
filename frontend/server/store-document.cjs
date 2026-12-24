@@ -176,8 +176,8 @@ function createHandler({loadShell, fetchDocument}) {
       res.statusCode = 200;
       res.setHeader('Content-Type', 'text/html; charset=utf-8');
       res.setHeader('Cache-Control', kind === 'news'
-        ? 'public, max-age=0, s-maxage=300, stale-while-revalidate=60'
-        : 'public, max-age=0, s-maxage=60, stale-while-revalidate=30');
+        ? 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600'
+        : 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600');
       res.setHeader('X-Content-Type-Options', 'nosniff');
       res.end(req.method === 'HEAD' ? undefined : html);
     } catch (_) {

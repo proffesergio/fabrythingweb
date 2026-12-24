@@ -227,7 +227,7 @@ def store_document(request, kind="home", slug=None):
     )
     response = render(request, "storefront/store_document.html", context)
     response["Cache-Control"] = (
-        "public, max-age=0, s-maxage=60, stale-while-revalidate=30"
+        "public, max-age=0, s-maxage=600, stale-while-revalidate=3600"
     )
     response["X-Content-Type-Options"] = "nosniff"
     return response

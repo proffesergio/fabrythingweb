@@ -81,7 +81,7 @@ def journal_document(request, slug):
         'disclosure': data['disclosure'] if data else 'This guide may include affiliate links. We may earn a commission from purchases. Check the destination website for the updated price.',
         'hero': article.hero_image and not (data and any(b.get('src') == article.hero_image for b in data['blocks']))}
     response = render(request, 'storefront/journal_document.html', context)
-    response['Cache-Control'] = 'public, max-age=0, s-maxage=60'
+    response['Cache-Control'] = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600'
     response['X-Content-Type-Options'] = 'nosniff'
     return response
 
@@ -120,10 +120,18 @@ def journal_archive_document(request, topic=None):
         'articles': batch[:12], 'previous': link(page-1) if page > 1 else None,
         'following': link(page+1) if len(batch) > 12 else None, 'noindex': bool(intent) or not batch}
     response = render(request, 'storefront/journal_document.html', context)
-    response['Cache-Control'] = 'public, max-age=0, s-maxage=60'
+    response['Cache-Control'] = 'public, max-age=0, s-maxage=600, stale-while-revalidate=3600'
     response['X-Content-Type-Options'] = 'nosniff'
     return response
 
 
 def journal_robots(request):
-    return HttpResponse('User-agent: *\nAllow: /\nDisallow: /admin/\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /api/\nSitemap: ' + ORIGIN + '/sitemap.xml\n', content_type='text/plain')
+    return HttpResponse(
+        'User-agent: *\nAllow: /\n'
+        'Disallow: /admin/\nDisallow: /account/\nDisallow: /checkout/\nDisallow: /cart/\nDisallow: /api/\n'
+        'Disallow: /wp-admin/\nDisallow: /wp-login.php\nDisallow: /*.php$\n'
+        'Disallow: /.env\nDisallow: /.git/\nDisallow: /phpmyadmin/\n'
+        'Disallow: /*?search=\nDisallow: /*?q=\nDisallow: /*?sort=\nDisallow: /*?filter=\n'
+        'Sitemap: ' + ORIGIN + '/sitemap.xml\n',
+        content_type='text/plain',
+    )
