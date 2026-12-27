@@ -32,7 +32,7 @@ const WIDE_SIZES = ['468x60', '728x90'];
 const HEX_KEY = /^[a-f0-9]{32}$/i;
 const MOBILE_QUERY = '(max-width: 767px)';
 const FILL_TIMEOUT_MS = 9000;
-const FRAME_URL = process.env.REACT_APP_ADSTERRA_FRAME_URL || 'https://fabrythingapi.vercel.app/api/store/nobleseek/ad-frame/';
+const FRAME_URL = process.env.REACT_APP_ADSTERRA_FRAME_URL || 'https://fabrythingapi-three.vercel.app/api/store/nobleseek/ad-frame/';
 
 function originOf(value) {
   try { return new URL(value).origin; } catch { return ''; }

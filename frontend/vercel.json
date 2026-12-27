@@ -53,7 +53,7 @@
     },
     {
       "source": "/robots.txt",
-      "destination": "https://fabrythingapi.vercel.app/api/store/robots.txt"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/robots.txt"
     },
     {
       "source": "/sitemap.xml",
@@ -63,31 +63,31 @@
           "value": "nobleseek.fabrything.com"
         }
       ],
-      "destination": "https://fabrythingapi.vercel.app/api/store/nobleseek/sitemap.xml"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/nobleseek/sitemap.xml"
     },
     {
       "source": "/sitemap.xml",
-      "destination": "https://fabrythingapi.vercel.app/api/store/sitemap.xml"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/sitemap.xml"
     },
     {
       "source": "/api/:path*/",
-      "destination": "https://fabrythingapi.vercel.app/api/:path*/"
+      "destination": "https://fabrythingapi-three.vercel.app/api/:path*/"
     },
     {
       "source": "/api/:path*",
-      "destination": "https://fabrythingapi.vercel.app/api/:path*"
+      "destination": "https://fabrythingapi-three.vercel.app/api/:path*"
     },
     {
       "source": "/blog",
-      "destination": "https://fabrythingapi.vercel.app/api/store/journal/archive/"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/journal/archive/"
     },
     {
       "source": "/blog/topic/:topic",
-      "destination": "https://fabrythingapi.vercel.app/api/store/journal/archive/:topic/"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/journal/archive/:topic/"
     },
     {
       "source": "/blog/:slug",
-      "destination": "https://fabrythingapi.vercel.app/api/store/journal/document/:slug/"
+      "destination": "https://fabrythingapi-three.vercel.app/api/store/journal/document/:slug/"
     },
     {
       "source": "/nobleseek",

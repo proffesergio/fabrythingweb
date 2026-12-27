@@ -193,6 +193,6 @@ function createHandler({loadShell, fetchDocument}) {
 
 const handler = createHandler({
   loadShell: () => require('./build-shell.cjs'),
-  fetchDocument: (target) => fetch('https://fabrythingapi.vercel.app' + target, {signal: AbortSignal.timeout(15000), redirect: 'error'}),
+  fetchDocument: (target) => fetch((process.env.FABRYTHING_API_ORIGIN || 'https://fabrythingapi-three.vercel.app') + target, {signal: AbortSignal.timeout(15000), redirect: 'error'}),
 });
 module.exports = {composeDocument, createHandler, handler, startStoreDocument};
