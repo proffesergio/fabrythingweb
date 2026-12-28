@@ -23,6 +23,7 @@ import InstallPrompt from './storefront/components/InstallPrompt';
 import Box from '@mui/material/Box';
 import { trackPageview } from './utils/analytics';
 import { Analytics } from '@vercel/analytics/react';
+import { SpeedInsights } from '@vercel/speed-insights/react';
 
 // Vendor (Restaurant-role) dashboard imports
 
@@ -374,6 +375,7 @@ function App() {
         </Suspense>
         <InstallPrompt router={router}/>
         <Analytics/>
+        <SpeedInsights/>
         <ToastContainer position="bottom-right" theme='colored' autoclose={3000} hideProgressBar={false} style={{marginBottom:'30px'}}/>
     </>
   );
